@@ -1,7 +1,6 @@
 """Transformer neural process (TNP-D) layers and loss."""
 
 import math
-import sys
 import time
 from pathlib import Path
 
@@ -200,12 +199,3 @@ def predict(model: TNP, x: np.ndarray, y: np.ndarray, surveyed: np.ndarray, vali
     return mean, std
 
 
-if __name__ == "__main__":
-    step = sys.argv[1] if len(sys.argv) > 1 else ""
-    if step == "train":
-        train()
-    elif step == "check":
-        from evaluate import milestone_8
-        milestone_8()
-    else:
-        raise SystemExit("usage: python src/tnp.py train|check")

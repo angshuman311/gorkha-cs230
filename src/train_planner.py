@@ -108,8 +108,8 @@ def counts_of(env, out: dict) -> dict:
 
 @torch.no_grad()
 def rollout(world, env, policy, info, greedy: bool, keep: bool = False, weights=(ST.A, ST.B, ST.K_UNSAFE)) -> dict:
-    """Run the campaigns of `env` to the end with the policy, through campaign_loop.run. Then compute the score
-    and the reward of each decision."""
+    """Run the campaigns of `env` to the end with the policy, through campaign_loop.run. Then compute the
+    score and the reward of each decision."""
     a, b, k = weights
     if hasattr(world, "set_weights"):
         world.set_weights(a, b, k)
@@ -202,9 +202,9 @@ class CriticEncoderW3(P.Encoder):
 class CriticW3(nn.Module):
     """Value of a state. The expected sum of the rewards of the present and the later decisions, divided by
     return_scale. A network of its own. It reads the inputs of the policy and the simulated truth. For each
-    ward the true damage and the value of its part of the score if no survey of it ends. For the campaign the
-    sum of these values over the wards with no ended survey and over the wards with no claim. The policy does
-    not read these inputs. The critic reads no true road state and no report accuracy."""
+    ward the true damage and the value of its part of the score if no survey of it ends. For the campaign
+    the sum of these values over the wards with no ended survey and over the wards with no claim. The
+    policy does not read these inputs. The critic reads no true road state and no report accuracy."""
 
     def __init__(self):
         super().__init__()
@@ -680,9 +680,9 @@ def settings_of(args, world, sv: dict) -> dict:
 
 def train(args, base=None) -> dict:
     """Train the planner with shares. This process is the learner. It opens the share server, starts the local
-    rollout processes and makes the PPO update. Rollout pods can join and leave at any update. `base` is the
-    world object of campaign.start() (None starts the process). Returns a dictionary with the folder of the
-    run, the state and the flag done."""
+    rollout processes and makes the PPO update. Rollout pods can join and leave at any update. `base` is
+    the world object of campaign.start() (None starts the process). Returns a dictionary with the folder of
+    the run, the state and the flag done."""
     import rollout as RL                                # the share server. It reads no world
     out_dir = (OUT if args.out is None else Path(args.out)) / args.tag
     out_dir.mkdir(parents=True, exist_ok=True)

@@ -81,11 +81,11 @@ class Fleet:
                     shared: bool = True, place_id=None, names=None, hold_out: bool = True, ref_pts=None,
                     second_row: bool = False, hold_at_booking: bool = False) -> "Fleet":
         """Build the fleet from plain arrays. `xy_km` (L, 2) is the air point of each landing row in km, `pt`
-        (L,) its cost-table point. The aircraft arrays have the shape (H,). `start_row` is the landing row of
-        each start place. `ref_pts` are the cost-table points of the reference places (area.places) for the
-        test of A11 in `cut_points()`. With `ref_pts` None, the test uses the point of the first fuel place
-        (toy worlds). `second_row` is the switch of the second landing row (S5-8). `hold_at_booking` is the
-        switch "the budget test of a flight in pays the hold of J8 too" (off: E31d E4)."""
+        (L,) its cost-table point. The aircraft arrays have the shape (H,). `start_row` is the landing row
+        of each start place. `ref_pts` are the cost-table points of the reference places (area.places) for
+        the test of A11 in `cut_points()`. With `ref_pts` None, the test uses the point of the first fuel
+        place (toy worlds). `second_row` is the switch of the second landing row (S5-8). `hold_at_booking`
+        is the switch "the budget test of a flight in pays the hold of J8 too" (off: E31d E4)."""
         self = object.__new__(cls)
         xy = np.asarray(xy_km, dtype="float64").reshape(-1, 2)
         self.L = L = len(xy)
@@ -166,7 +166,8 @@ class Fleet:
 
 
 def fleet_from_places(values: dict, place, ref_pts=None) -> Fleet:
-    """Build the fleet from the values of `world_values()` and the place table (appendix B of the step 1 plan)."""
+    """Build the fleet from the values of `world_values()` and the place table (appendix B of the step 1
+    plan)."""
     col = lambda name: np.asarray(place[name])
     keep = col("is_landing").astype(bool)
     if not values["use_rows_outside_main_world"]:
@@ -339,8 +340,8 @@ def reference_points(fleet: Fleet) -> np.ndarray:
 
 
 def cut_points(fleet: Fleet, cost: np.ndarray) -> np.ndarray:
-    """E31 J8: true for each point that no reference place reaches on the ground (the test of A11), shape (...,
-    P) for `cost` (..., P, P)."""
+    """E31 J8: true for each point that no reference place reaches on the ground (the test of A11), shape
+    (..., P) for `cost` (..., P, P)."""
     cost = np.asarray(cost)
     if not (fleet.hold_out and fleet.H and fleet.F):
         return np.zeros(cost.shape[:-1], dtype=bool)
@@ -1047,7 +1048,8 @@ def ideal_arrival(fleet: Fleet, tabs: dict, rows, to_a, ward, now) -> np.ndarray
 
 
 def count_requests(fleet: Fleet, tabs: dict, state: HeliState, Q: dict, rows, ward, x) -> dict:
-    """Add one decision of each campaign `rows` (team of Q, ward `ward`, transport `x`) to the request counters."""
+    """Add one decision of each campaign `rows` (team of Q, ward `ward`, transport `x`) to the request
+    counters."""
     rows, ward, x = (np.asarray(v).astype("int64") for v in (rows, ward, x))
     n, H = len(rows), fleet.H
     out = {key: np.zeros(n, dtype=bool) for key in ("request", "offered", "served", "shared", "no_aircraft", "slow",

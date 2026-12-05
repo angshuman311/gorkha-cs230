@@ -7,7 +7,6 @@ import datetime as _dt
 import hashlib
 import json
 import os
-import sys
 import time
 from dataclasses import dataclass, field
 from pathlib import Path
@@ -309,7 +308,8 @@ _BASE_KEYS = ("crs", "network.edges_file", "network.nodes_file", "network.added_
 
 
 def params_hash(params: dict, keys=_BASE_KEYS) -> str:
-    """The hash of the base: the keys of _BASE_KEYS. A file key enters with the hash of its content (file_sha)."""
+    """The hash of the base: the keys of _BASE_KEYS. A file key enters with the hash of its content
+    (file_sha)."""
     sub = {k: _hash_value(k, params.get(k)) for k in keys}
     if params.get("road_damage.closure"):
         sub["_tables"] = tables_hash(params)
@@ -405,7 +405,8 @@ _FACTS: dict = {}
 
 
 def _network_facts(params: dict) -> dict:
-    """The parts of the base that do not depend on the speeds: the edges, the pieces, the crossings, the links."""
+    """The parts of the base that do not depend on the speeds: the edges, the pieces, the crossings, the
+    links."""
     key = json.dumps([params[k] for k in ("crs", "network.edges_file", "network.nodes_file", "road_damage.hazard_file",
                                           "road_damage.volume_a", "road_damage.volume_g", "road_damage.near_m",
                                           "walk.join_gap_m")] + [file_sha(params.get("network.added_edges_file"))])
@@ -681,8 +682,8 @@ def _roles(text: str) -> set:
 
 
 def build_points(params: dict, base: dict) -> pd.DataFrame:
-    """The points of a table: the units, then the own points of the places (group rule, appendix B of the step 1
-    plan)."""
+    """The points of a table: the units, then the own points of the places (group rule, appendix B of the step
+    1 plan)."""
     import geopandas as gpd
     crs = params["crs"]
     uid, gid = params["units.id"], params["units.group"]
@@ -1186,7 +1187,8 @@ def check_form(t: np.ndarray, pts: pd.DataFrame, access=None, max_units=0, expec
 
 
 def check_landing(t: np.ndarray, pts: pd.DataFrame, max_rows=0, expected_inf=None) -> dict:
-    """T11. Each landing row has a ground path to each unit of its group (to each unit for a row with no unit)."""
+    """T11. Each landing row has a ground path to each unit of its group (to each unit for a row with no
+    unit)."""
     is_unit = pts["is_unit"].to_numpy()
     units = np.nonzero(is_unit)[0]
     group = pts["group"].to_numpy(dtype="float64", na_value=np.nan)
@@ -1811,5 +1813,3 @@ def main(argv=None) -> int:
     return code
 
 
-if __name__ == "__main__":
-    sys.exit(main())

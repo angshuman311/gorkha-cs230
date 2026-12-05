@@ -54,7 +54,8 @@ class PlannerWorld(GR.RuleWorld):
         self.s2 = scales()
 
     def team_count(self, env) -> int:
-        """The count of teams of the campaigns of `env`. A campaign object has 11 team rows for each team count."""
+        """The count of teams of the campaigns of `env`. A campaign object has 11 team rows for each team
+        count."""
         n = getattr(env, "team_count", None)
         if n is None:
             started = np.asarray(env.active, dtype=bool) | (np.asarray(env.clock) > 0.0)
@@ -165,8 +166,8 @@ class EncoderW3(P.Encoder):
 
 
 class PolicyW3(P.Policy):
-    """The planner of the The four parts of study 1: stay or move, municipality, ward, transport. Each logit is
-    sharpness x value of the tuned rule + correction. Each correction starts at zero."""
+    """The planner of the The four parts of study 1: stay or move, municipality, ward, transport. Each logit
+    is sharpness x value of the tuned rule + correction. Each correction starts at zero."""
 
     def __init__(self, transport: str = "learned"):
         super().__init__(transport)

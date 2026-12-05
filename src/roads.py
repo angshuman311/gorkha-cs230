@@ -131,11 +131,6 @@ def load(world_file=None, folder=None) -> Roads3:
     return _ROADS[key]
 
 
-def stored_states(folder=None) -> dict:
-    """The arrays of road_states.npz. This read needs no network file."""
-    folder = Path(folder) if folder else ST.TABLE_FOLDER
-    with np.load(folder / STATES_FILE, allow_pickle=False) as z:
-        return {k: z[k] for k in z.files}
 
 
 def main(argv=None) -> int:
@@ -154,5 +149,3 @@ def main(argv=None) -> int:
     return 0
 
 
-if __name__ == "__main__":
-    raise SystemExit(main())

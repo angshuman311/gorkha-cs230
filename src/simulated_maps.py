@@ -62,5 +62,3 @@ def main() -> None:
         print(f"{name}: {maps.shape}, mean {maps.mean():.3f}, std {maps.std():.3f}, {(time.time() - t0) / 60:.1f} min", flush=True)
 
 
-if __name__ == "__main__":
-    main()

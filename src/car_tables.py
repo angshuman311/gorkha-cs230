@@ -180,6 +180,3 @@ def main(argv=None) -> int:
     return 0
 
 
-if __name__ == "__main__":
-    import car_tables as _self      # the worker processes then import this module by its name
-    raise SystemExit(_self.main())

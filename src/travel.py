@@ -446,6 +446,3 @@ def main(argv=None) -> int:
     return 0
 
 
-if __name__ == "__main__":
-    import travel as _self         # the forked processes then read the globals of the module by its name
-    raise SystemExit(_self.main())

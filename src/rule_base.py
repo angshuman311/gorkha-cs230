@@ -205,8 +205,8 @@ class BaseWorld(P.World):
     def mode(self, env, ctx: dict) -> np.ndarray:
         """The mode rule of the tuned rule for loop.run (surprise world). Returns the mode slot (B,) of the
         deciding team for its target. ctx["tq"] is the quote of the campaign for the target (target_quote).
-        It has the expected hours, the permitted slots, the slots that end on foot and the block chance sums.
-        For a flight the slots are W and C from the landing point. The rule reads no hidden value."""
+        It has the expected hours, the permitted slots, the slots that end on foot and the block chance
+        sums. For a flight the slots are W and C from the landing point. The rule reads no hidden value."""
         tq = ctx["tq"]
         return mode_choice(self.modec, tq["hours"], tq["ok"], tq["foot"], tq["risk"], tq["car"])
 
@@ -214,11 +214,11 @@ class BaseWorld(P.World):
         return self.modec["cfoot"] == 0.0 and self.modec["crisk"] == 0.0
 
     def rule_quote(self, env, Q: dict) -> dict:
-        """Surprise world. The quote that the rule value reads. The campaign quotes the ground trip to each ward
-        with the mode of the lowest expected hours. The rule value must read the hours of the mode that the
-        mode rule selects for that ward. This function returns a copy of Q with those hours in the ground row
-        of W and in ground. The permitted options, the flights and the standard transport do not change. With
-        both mode constants at 0, or for a campaign of another world, it returns Q."""
+        """Surprise world. The quote that the rule value reads. The campaign quotes the ground trip to each
+        ward with the mode of the lowest expected hours. The rule value must read the hours of the mode
+        that the mode rule selects for that ward. This function returns a copy of Q with those hours in the
+        ground row of W and in ground. The permitted options, the flights and the standard transport do not
+        change. With both mode constants at 0, or for a campaign of another world, it returns Q."""
         self._slot_now = None
         if "mode_hours" not in Q or self.mode_is_lowest():
             return Q

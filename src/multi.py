@@ -188,7 +188,8 @@ def isolation_power_weights(area, cost: np.ndarray) -> np.ndarray:
 
 
 def unseen_units(area, open_wards: np.ndarray, iso_w: np.ndarray = None) -> np.ndarray:
-    """Charge units of each municipality for the open wards `open_wards` (..., N). Shape (..., municipalities)."""
+    """Charge units of each municipality for the open wards `open_wards` (..., N). Shape (...,
+    municipalities)."""
     unseen = (open_wards * area.unseen_w) @ area.in_muni                       # unseen share of the houses of each municipality
     if area.unseen_mode == "houses":
         return unseen
@@ -1151,15 +1152,3 @@ def kriging_test() -> None:
     print(f"{len(results)} kriging campaigns saved", flush=True)
 
 
-if __name__ == "__main__":
-    step = sys.argv[1] if len(sys.argv) > 1 else ""
-    if step == "train":
-        train()
-    elif step == "test":
-        test()
-    elif step == "kriging":
-        kriging_test()
-    elif step == "finetune":
-        finetune()
-    else:
-        raise SystemExit("usage: python src/multi.py train|test")

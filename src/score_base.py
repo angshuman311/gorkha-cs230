@@ -136,52 +136,5 @@ def score(world, env, info, beliefs: dict = None, t0: float = 0.0, t1: float = S
     return out
 
 
-def expected_leave(env):
-    """The hour at which each ward leaves the open set if no team makes a new survey, shape (B, N), or None."""
-    if isinstance(env, dict) or not all(hasattr(env, x) for x in ("handed_at", "carrier", "clock", "pos", "office_of")):
-        return None
-    handed, done = np.asarray(env.handed_at, dtype="float64"), np.asarray(env.done_at, dtype="float64")
-    rows = np.arange(len(handed))
-    if hasattr(env, "team_office_hours"):                  # the full world. The hours follow the car bit of each team
-        to_office = env.team_office_hours()                                                                    # (B, K)
-    else:
-        to_office = env.cost[rows[:, None, None], env.pos[:, :, None], env.office_of[None, None, :]].min(axis=2)
-    free = env.clock + to_office
-    team = np.clip(env.carrier, 0, env.clock.shape[1] - 1).astype("int64")
-    carried = (env.carrier >= 0) & np.isfinite(done) & ~np.isfinite(handed)
-    with np.errstate(invalid="ignore"):
-        hour = np.maximum(np.take_along_axis(free, team, axis=1), np.where(carried, done, 0.0))
-    hour = np.where(np.isfinite(hour) & (hour <= env.T + EPS), hour, np.inf)
-    return np.where(carried, hour, handed)
 
 
-def partial(world, env, info, beliefs: dict = None, t0: float = 0.0, h: float = SB.CLOCK,
-            a: float = SB.A, b: float = SB.B, k: float = SB.K_UNSAFE, handin=None) -> dict:
-    """The objective J of a rollout of the search from the hour t0 to the mark h, shape (B,)."""
-    assert abs(h / SB.MARK - round(h / SB.MARK)) < 1e-9, "h must be an update mark"
-    out = score(world, env, info, beliefs, t0, h, a, b, k, handin=handin)
-    later = None if abs(h - SB.CLOCK) < EPS or not arrays_of(env, handin)["handin"] else expected_leave(env)
-    if abs(h - SB.CLOCK) < EPS:
-        out["terminal"] = out["unsafe"].copy()
-    elif later is not None:
-        # Hand-in rule. A result that a team carries at hour h leaves the open set at its expected hand-in hour.
-        area = world.area
-        arr = arrays_of(env, handin)
-        leave, y = np.asarray(arr["leave"], dtype="float64"), np.asarray(arr["y"], dtype="float64")
-        mean, std = belief_at(world, y, leave, h, beliefs)
-        err = ward_error(area, y, mean, std)
-        cu_units = float(area.unknown_cost) * ward_units(area, arr["iso_w"], len(y))
-        fv, fm = 1.0 + info.v, 1.0 + info.v_m[area.muni_idx]
-        hours = np.clip(np.minimum(later, SB.CLOCK) - h, 0.0, SB.CLOCK - h)
-        e_v = err * fv + cu_units * fm
-        d1, d2 = SB.DEADLINES[0], SB.DEADLINES[1]
-        out["terminal"] = (((err + cu_units) * hours).sum(axis=1) / SB.CLOCK
-                           + (a * (e_v * (later > d1 + EPS)).sum(axis=1) if h < d1 else 0.0)
-                           + (b * (e_v * (later > d2 + EPS)).sum(axis=1) if h < d2 else 0.0)
-                           + k * (area.n * info.s_true * fv * (later > SB.CLOCK + EPS)).sum(axis=1))
-    else:
-        st = state_at(world, env, info, h, beliefs, handin)
-        out["terminal"] = (st["E"] * (SB.CLOCK - h) / SB.CLOCK + (a * st["E_v"] if h < SB.DEADLINES[0] else 0.0)
-                           + (b * st["E_v"] if h < SB.DEADLINES[1] else 0.0) + k * st["U_v"])
-    out["J"] = out["integral"] + out["d130"] + out["d260"] + out["terminal"]
-    return out

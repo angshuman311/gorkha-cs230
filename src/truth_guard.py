@@ -758,5 +758,3 @@ def main(argv=None) -> int:
     return 0 if bad == 0 else 1
 
 
-if __name__ == "__main__":
-    sys.exit(main())

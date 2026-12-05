@@ -7,7 +7,6 @@ import yaml
 from pykrige import core, variogram_models
 
 import world  # noqa: E402
-from pykrige.ok import OrdinaryKriging
 from scipy.spatial.distance import cdist
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -68,61 +67,4 @@ def ok_variance(xy_data: np.ndarray, xy_target: np.ndarray, params) -> np.ndarra
     return np.maximum(-(x * b).sum(axis=1), 0.0)
 
 
-class KrigingEstimator:
-    """Estimator for one district. `predict` gives the mean and the standard deviation of each ward."""
 
-    def __init__(self, xy_km: np.ndarray, forecast: np.ndarray, n: np.ndarray, prior: np.ndarray):
-        self.xy, self.f, self.n = xy_km, forecast, n
-        self.prior = np.asarray(prior, dtype="float64")
-        self.params = self.prior.copy()             # current variogram (partial sill, range, nugget)
-        self.trend = (0.0, 1.0)
-
-    def predict(self, surveyed: np.ndarray, y_surveyed: np.ndarray) -> tuple:
-        k = len(surveyed)
-        # Trend t = a + b f. Before 5 surveyed wards: a = 0, b = 1. Then least squares with the weight n.
-        a, b = 0.0, 1.0
-        if k >= KRIG["trend_refit_min_wards"]:
-            w = np.sqrt(self.n[surveyed])
-            design = np.column_stack([np.ones(k), self.f[surveyed]]) * w[:, np.newaxis]
-            a, b = np.linalg.lstsq(design, y_surveyed * w, rcond=None)[0]
-        self.trend = (float(a), float(b))
-        trend = a + b * self.f
-        if k == 0:
-            self.params = self.prior.copy()
-            var = np.full(len(self.f), self.params[0] + self.params[2])
-            return np.clip(trend, 0.0, 1.0), np.sqrt(var)
-
-        resid = y_surveyed - trend[surveyed]
-        xs, ys = self.xy[surveyed, 0], self.xy[surveyed, 1]
-        if k == 1:
-            # pykrige needs two data points. With one point, ordinary kriging gives the residual of
-            # that point at each ward. The variance comes from the same equations.
-            self.params = self.prior.copy()
-            mean = np.clip(trend + resid[0], 0.0, 1.0)
-            std = np.sqrt(ok_variance(self.xy[surveyed], self.xy, self.params))
-            mean[surveyed], std[surveyed] = y_surveyed, 0.0
-            return mean, std
-        ok = None
-        if k >= KRIG["variogram_refit_min_wards"]:
-            # Fit the variogram again on the residuals of the surveyed wards.
-            try:
-                ok = OrdinaryKriging(xs, ys, resid, variogram_model=MODEL, nlags=N_LAGS)
-                self.params = np.asarray(ok.variogram_model_parameters, dtype="float64")
-            except Exception:
-                ok = None                   # for example, residuals with zero variance: keep the prior
-        if ok is None:
-            psill, rng, nugget = self.prior if k < KRIG["variogram_refit_min_wards"] else self.params
-            self.params = np.array([psill, rng, nugget], dtype="float64")
-            ok = OrdinaryKriging(xs, ys, resid, variogram_model=MODEL,
-                                 variogram_parameters=[psill + nugget, rng, nugget])
-        z, ss = ok.execute("points", self.xy[:, 0], self.xy[:, 1])
-        mean = np.clip(trend + np.asarray(z), 0.0, 1.0)
-        std = np.sqrt(np.maximum(np.asarray(ss), 0.0))
-        mean[surveyed], std[surveyed] = y_surveyed, 0.0
-        return mean, std
-
-    def total_variance_after(self, surveyed: np.ndarray, candidate: int, open_wards: np.ndarray) -> float:
-        """Building-weighted total kriging variance of the wards in `open_wards` if `candidate` is surveyed."""
-        data = np.append(surveyed, candidate).astype(int)
-        var = ok_variance(self.xy[data], self.xy[open_wards], self.params)
-        return float((self.n[open_wards] * var).sum())

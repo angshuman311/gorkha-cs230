@@ -101,11 +101,11 @@ class Roads:
         return self.numbers(self.seed(kind, k))
 
     def report_numbers(self, kind: str, k: int, alpha: float, draw: int = 0) -> np.ndarray:
-        """The numbers of the landslides in the report. A landslide keeps its true number with the chance alpha.
-        Else it gets a new number. One stream gives the keep draw and the new number for each value of alpha.
-        Thus a landslide with a new number at alpha 0.8 also has that number at alpha 0.6. `draw` selects the
-        report of one true state. Draw 0 is the stream [seed, word, k, 2]. A draw d above 0 uses the stream
-        [seed, word, k, 2, d] (surprise world, a new report for each training instance)."""
+        """The numbers of the landslides in the report. A landslide keeps its true number with the chance
+        alpha. Else it gets a new number. One stream gives the keep draw and the new number for each value
+        of alpha. Thus a landslide with a new number at alpha 0.8 also has that number at alpha 0.6. `draw`
+        selects the report of one true state. Draw 0 is the stream [seed, word, k, 2]. A draw d above 0
+        uses the stream [seed, word, k, 2, d] (surprise world, a new report for each training instance)."""
         if not 0.0 <= float(alpha) <= 1.0:
             raise ValueError("alpha must be in 0 to 1")
         if int(draw) < 0:
@@ -177,11 +177,6 @@ def block_chance() -> np.ndarray:
     return load().block_chance()
 
 
-def stored_states(folder=None) -> dict:
-    """The arrays of road_states_w2.npz. This read needs no network file."""
-    folder = Path(folder) if folder else ROOT / "data" / "processed" / "cost_tables_w2"
-    with np.load(folder / STATES_FILE, allow_pickle=False) as z:
-        return {k: z[k] for k in z.files}
 
 
 def main(argv=None) -> int:
@@ -199,5 +194,3 @@ def main(argv=None) -> int:
     return 0
 
 
-if __name__ == "__main__":
-    raise SystemExit(main())

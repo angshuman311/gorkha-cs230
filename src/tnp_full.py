@@ -1,13 +1,11 @@
 """TNP over all 945 wards and its training loop."""
 
-import sys
 import time
 from pathlib import Path
 
 import numpy as np
 import pandas as pd
 import torch
-import yaml
 
 import tnp
 from tnp import DEVICE, TNP, weighted_nll
@@ -149,5 +147,3 @@ def load_model(version=None) -> TNP:
     return model
 
 
-if __name__ == "__main__":
-    train(sys.argv[1] if len(sys.argv) > 1 else "v1")

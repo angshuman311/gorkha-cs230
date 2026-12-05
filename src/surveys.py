@@ -44,7 +44,8 @@ def _seed_list(seed) -> list:
 
 
 def sample_share(rng, share, houses, m) -> np.ndarray:
-    """The share of a sample of each ward. `share`, `houses` and `m` have the shape (N,). Returns float64 (N,)."""
+    """The share of a sample of each ward. `share`, `houses` and `m` have the shape (N,). Returns float64
+    (N,)."""
     share = np.asarray(share, dtype="float64")
     n = np.broadcast_to(np.round(np.asarray(houses, dtype="float64")).astype("int64"), share.shape)
     m = np.minimum(np.broadcast_to(np.asarray(m, dtype="int64"), share.shape), n)

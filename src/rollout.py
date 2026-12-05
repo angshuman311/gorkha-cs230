@@ -90,13 +90,24 @@ def peak_memory_mb() -> float:
         return 0.0
 
 
+def join_numpy(parts: list) -> dict:
+    """Join the stores of the shares in the order of the list. Each store is a dictionary of numpy arrays with
+    one row for each decision. The result has each key of the first store, and the key share (the index of the
+    share of each row). The count of rows of a store is the length of its first array."""
+    keys = list(parts[0])
+    for i, p in enumerate(parts):
+        if list(p) != keys:
+            raise SystemExit(f"STOP. the store of share {i} has other keys than the store of share 0")
+    out = {key: np.concatenate([p[key] for p in parts], axis=0) for key in keys}
+    out["share"] = np.concatenate([np.full(len(p[keys[0]]), i, dtype="int32") for i, p in enumerate(parts)])
+    return out
 
 
 def code_digest() -> str:
-    """A sha256 of the code and the settings that a rollout uses. Each file src/*.py (not the test files and not
-    the scratch files tmp_*), methods/*.yaml and worlds/*.yaml, with the line ends of Linux. The learner
-    sends it in the setup. A rollout pod with other code gets no share (exit code 5), because its campaigns
-    would not be those of the learner."""
+    """A sha256 of the code and the settings that a rollout uses. Each file src/*.py (not the test files and
+    not the scratch files tmp_*), methods/*.yaml and worlds/*.yaml, with the line ends of Linux. The
+    learner sends it in the setup. A rollout pod with other code gets no share (exit code 5), because its
+    campaigns would not be those of the learner."""
     root = SRC.parent
     files = [p for p in sorted(SRC.glob("*.py")) if "_test_" not in p.name and not p.name.startswith("tmp_")]
     files += sorted((root / "methods").glob("*.yaml")) + sorted((root / "worlds").glob("*.yaml"))
@@ -313,6 +324,15 @@ class Server:
                 out[info["host"]] = out.get(info["host"], 0) + 1
             return out
 
+    def wait_clients(self, n: int, seconds: float, tag: str = None) -> int:
+        """Wait until `n` rollout processes are connected (with the tag `tag`, if given). Returns the count."""
+        end = time.time() + float(seconds)
+        while True:
+            with self.cond:
+                have = sum(1 for c in self.clients.values() if c["pid"] >= 0 and (tag is None or c["tag"] == tag))
+            if have >= n or time.time() > end:
+                return have
+            time.sleep(0.2)
 
     def run(self, shares: list, version, weights: bytes, tick=None, poll: float = 0.5, unpacked: bool = True) -> dict:
         """Run the shares of one update on the rollout processes. Returns when each share has a result."""
@@ -445,6 +465,8 @@ class Local:
             again += 1
         return again
 
+    def pids(self) -> list:
+        return [p.pid for p in self.procs if p.poll() is None]
 
     def alive(self) -> int:
         return sum(1 for p in self.procs if p.poll() is None)
@@ -571,8 +593,47 @@ def work(address: tuple, key: bytes, tag: str = "", retry: float = 600.0, log=lo
             continue
 
 
+class StubRunner:
+    """A runner with no world, for the tests of the share logic. The store of a share follows from the seed of
+    the share and from the number w of the weights. share["stub"] can hold die a list of tags. A process
+    with such a tag ends at once (a lost pod). sleep {tag: seconds}. A process with such a tag sleeps first
+    (a slow pod). work seconds that each process sleeps. error True makes the rollout fail with an error.
+    exit True makes the rollout stop with SystemExit (a STOP of the world code). hang True makes the
+    rollout sleep for 3600 s (a share that never returns). mb megabytes of one more array that does not
+    compress (the size of a real store)."""
+
+    def __init__(self, setup: dict):
+        self.w = 0.0
+        self.tag = os.environ.get("ROLL_TAG", "")
+
+    def load(self, blob: bytes) -> None:
+        self.w = float(unpack(blob)["w"])
+
+    def run(self, share: dict) -> tuple:
+        stub = share.get("stub", {})
+        if self.tag in stub.get("die", ()):
+            os._exit(7)
+        if stub.get("error"):
+            raise RuntimeError("the stub rollout fails on request")
+        if stub.get("exit"):
+            raise SystemExit("STOP. the stub rollout stops on request")
+        if stub.get("hang"):
+            time.sleep(3600.0)
+        time.sleep(float(stub.get("sleep", {}).get(self.tag, stub.get("work", 0.0))))
+        return stub_store(share, self.w)
 
 
+def stub_store(share: dict, w: float) -> tuple:
+    """The store and the summary of a stub share. The same function gives the reference of a test."""
+    rng = np.random.default_rng(share["seed"])
+    n = int(rng.integers(20, 60))
+    store = {"x": (rng.normal(size=(n, 8)) + float(w)).astype("float32"),
+             "row": rng.integers(0, int(share.get("siblings", 2)), size=n).astype("int64"),
+             "h": rng.normal(size=(n, 16)).astype("float16")}
+    mb = float(share.get("stub", {}).get("mb", 0.0))
+    if mb > 0.0:
+        store["big"] = rng.integers(0, 255, size=(int(mb * 2 ** 20 / 4096), 4096), dtype="uint8")
+    return store, {"n": n}
 
 
 # ---------------------------------------------------------------------------

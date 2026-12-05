@@ -457,5 +457,3 @@ def main() -> None:
         redteam(args.teams, args.workers, args.threads, out_dir, rounds=args.rounds, count=args.campaigns)
 
 
-if __name__ == "__main__":
-    main()

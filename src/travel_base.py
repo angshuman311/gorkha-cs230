@@ -700,8 +700,8 @@ class Belief:
         return hit
 
     def to_office(self, office_points) -> tuple:
-        """(hours from each point with the car at its road point, hours from each point on foot) to the nearest
-        office."""
+        """(hours from each point with the car at its road point, hours from each point on foot) to the
+        nearest office."""
         m = self.to_office_modes(office_points)
         return m["K"], np.minimum(m["W"], m["C"])
 
@@ -839,5 +839,3 @@ def main(argv=None) -> int:
     return 0
 
 
-if __name__ == "__main__":
-    raise SystemExit(main())

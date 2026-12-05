@@ -1,13 +1,11 @@
 """Random road states after the landslides and their travel tables."""
 
-import sys
 import time
 from pathlib import Path
 
 import geopandas as gpd
 import numpy as np
 import pandas as pd
-import yaml
 
 import world  # noqa: E402
 
@@ -252,5 +250,3 @@ def main() -> None:
         print(log.drop(columns=["set", "scenario"]).describe().loc[["mean", "min", "max"]].round(2).to_string())
 
 
-if __name__ == "__main__":
-    sys.exit(main())

@@ -2,7 +2,6 @@
 
 import copy
 import math
-import sys
 import time
 from pathlib import Path
 
@@ -213,16 +212,5 @@ def train() -> None:
     print(f"best validation return {best:.4f}", flush=True)
 
 
-def load_policy() -> Policy:
-    ck = torch.load(CHECKPOINT, map_location=DEVICE)
-    policy = Policy(ck["x_dim"]).to(DEVICE)
-    policy.load_state_dict(ck["state"])
-    policy.eval()
-    return policy
 
 
-if __name__ == "__main__":
-    if len(sys.argv) > 1 and sys.argv[1] == "train":
-        train()
-    else:
-        raise SystemExit("usage: python src/router.py train")

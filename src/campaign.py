@@ -189,7 +189,8 @@ class Campaign(P.PlannerCampaign):
     # ----- the quote -----
 
     def options(self) -> dict:
-        """The quote of each option for the team that decides. Cached until the next selection or belief change."""
+        """The quote of each option for the team that decides. Cached until the next selection or belief
+        change."""
         if self._opt is None:
             self._setup()
             t0 = time.perf_counter()
@@ -336,7 +337,8 @@ class Campaign(P.PlannerCampaign):
         return leg
 
     def undo(self, leg: _Leg, hour: float, after_flight: bool = False) -> None:
-        """Take back the booking of a leg that ended at a stop. Only the entries of the team of the leg change."""
+        """Take back the booking of a leg that ended at a stop. Only the entries of the team of the leg
+        change."""
         i, k, j = leg.i, leg.k, leg.ward
         self.done_at[i, j] = np.inf
         if not self.routes[i][k] or self.routes[i][k][-1] != j:
@@ -355,7 +357,8 @@ class Campaign(P.PlannerCampaign):
         self.wake(np.array([i]), np.array([hour]))
 
     def shift(self, leg: _Leg, W: float, S: float, E: float, job: int) -> None:
-        """Move a booked flight leg to the new hours of its job after a cancel of an earlier booking (rule H6)."""
+        """Move a booked flight leg to the new hours of its job after a cancel of an earlier booking (rule
+        H6)."""
         i, k = leg.i, leg.k
         d = float(E) - float(leg.land)
         self.clock[i, k] = float(W) + float(self.survey[leg.ward])
@@ -623,7 +626,8 @@ def _seed_lists(seed, b: int, default: list) -> list:
 
 
 def campaign_bits(ids, kind: str = "train", accuracy_seed=None, draw=0) -> tuple:
-    """The true bits and the reported bits of the campaigns on the road states `ids`. Returns two arrays (B, S)."""
+    """The true bits and the reported bits of the campaigns on the road states `ids`. Returns two arrays (B,
+    S)."""
     ids = [int(i) for i in ids]
     b = len(ids)
     roads = RD.load()

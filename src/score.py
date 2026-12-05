@@ -126,8 +126,8 @@ def estimate(world, info, known, rows=None, store: Store = None) -> tuple:
 
 
 def curve(world, env, info, store: Store = None, t_end: float = CLOCK) -> dict:
-    """The map error of each campaign at each of its survey end hours. This is the base of the score and of the
-    rewards."""
+    """The map error of each campaign at each of its survey end hours. This is the base of the score and of
+    the rewards."""
     area = world.area
     arr = arrays_of(env)
     done_at, y = arr["done_at"], arr["y"]
