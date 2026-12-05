@@ -1,0 +1,222 @@
+# The new world of GORKHA (the main world of study 1 and of the training), build step 3, 11 October 2026.
+# Format 2 keys from appendix A of results/world_build/plan_step1_world_file.md and its corrections (S1-1).
+# Values: DEVIATIONS.md E30 (D1 to D15), E30a, E30c, E31 (the road closure model, rules 1 to 10, J1 to J10) and E31c
+# (G1: the road map repair; G2: E30a stays; G3: the damage factors 3, 4 and 8 and crossed_none_factor 1.0).
+# Start: results/world_build/prep/step3/new_world_draft.yaml. The reference world worlds/nepal_2015_reference.yaml
+# does not change. A relative path is relative to the project root. The loaders: src/world.py and src/cost_tables.py.
+format: gorkha-world/2
+name: nepal_2015
+note: "The new world of 11 October 2026 (E30, E30a, E31, E31c). The cost tables are in road_damage.folder (build step 3)."
+
+area:
+  crs: "EPSG:32645"
+  units_file: data/processed/wards.gpkg
+  unit_id: ward_id
+  group_id: vdcmun_id
+  group_name: vdcmun_name
+  region: district
+  houses: n
+  inputs_file: data/processed/features.parquet
+  input_prefixes: [z_, img_]
+  point_columns: [point_x, point_y]
+  input_groups_file: data/processed/input_groups.csv
+  input_register_file: worlds/nepal_2015/input_register.csv
+  build_config: config.yaml
+
+maps:
+  train: data/processed/synthetic2_train.npy
+  validation: data/processed/synthetic2_val.npy
+  truth: data/processed/labels_test.parquet   # no code of step 3 opens this file
+
+network:
+  edges_file: data/processed/network_region_v2_edges.parquet
+  nodes_file: data/processed/network_region_v2_nodes.parquet
+  class_table: worlds/nepal_2015/road_classes_main.csv     # D5: 30, 20 and 10 km/h
+  added_edges_file: worlds/nepal_2015/road_repair_survey.csv   # E31 J9 and E31c G1: the 69 accepted joins of the road gap
+                                    # study (Survey Department roads of 1992/96, contradiction test passed; tools/make_road_repair.py
+                                    # from results/road_closure_model/road_gaps/runs/survey). The build adds them as vehicle edges.
+                                    # The sensitivity case "survey_no76" (G1) is not built now
+  region_margin_km: 10
+
+walk:
+  max_kmh: 6
+  slope_factor: 3.5
+  offset: 0.05
+  max_grade: 0.6
+  min_grade_length_m: 30.0
+  access_kmh: 4
+  link_kmh: 4
+  detour_factor: 1.3
+  join_gap_m: 1000
+  trail_time_factor: 1.84           # E31 J1 (replaces 1.5 of E30a): the walk Soti Khola to Chhekampar stays 25.2 h with no
+                                    # near factor (test E11 on the pod: 25.25 h = 13.72 Tobler hours x 1.84; source of 25 to 30 h:
+                                    # [HLG] https://himalayanlocalguide.com/manaslu-tsum-valley-trekking-itinerary, one commercial source).
+                                    # Tests: the ends 25 h and 30 h of that walk need 1.82 and 2.19 (E11, calc)
+  long_link_rule: keep_if_needed    # E30a: keep a straight link above 1 km only if a ward needs it
+
+road_damage:
+  folder: data/processed/cost_tables_v2
+  file_pattern: "{kind}_{number:03d}.npy"
+  states: {train: 96, test: 30, obs: 1}
+  split:
+    training: {kind: train, first: 0, last: 89}
+    validation: {kind: train, first: 90, last: 95}
+    test: {kind: test, first: 0, last: 29}
+  risk_in_clock: false              # D2
+  route_weight: hours               # D4
+  max_units_without_ground_path: closures          # E31 rule 9: an infinite entry only where the closed edges of the state cut the network
+  max_landing_rows_without_ground_path: closures   # E31 rule 9 and J3 (S3-5, review finding 12)
+  generator:
+    hazard_file: data/raw/landslides/Full20170209.shp
+    seed_words: {train: 0, test: 1}
+    volume_a: 0.25703957827688634   # E31 J2: log10 a = -0.59 (Roback et al. 2018, Table 1, https://par.nsf.gov/servlets/purl/10064552)
+    volume_g: 1.36                  # E31 J2: the same source
+    curves_file: worlds/nepal_2015/damage_curves.csv
+    near_m: 100
+    near_factor: 1.0                # E31 J1: the factor 2 within 100 m of a landslide (edge not crossed) is a danger, not a delay
+    crossed_none_factor: 1.0        # E31 J1 (decision sheet: "Factor 2 is a danger, out of the clock"): the factor 2 on a crossed
+                                    # edge with no drawn damage also leaves the clock. The design study removed both factors
+                                    # (results/road_closure_model/joined/j_model.py: nf = 1.0), and the trail factor 1.84 is fit
+                                    # with both at 1.0. Rule book A05 rule 4 still lists this factor 2 as delay (review finding 1).
+    limited_cost_factor: 3.0
+    serious_cost_factor: 4.0
+    destroyed_foot_factor: 8.0
+    extreme_volume_m3: 100000
+    extreme_blocks_trails: false
+    damage_on_section: true
+    extreme_blocks_roads: false
+    draw: landslide                 # one random number for each landslide (step 3 plan, section 3.3)
+  closure:                          # E31: the road closure model (results/road_closure_model/decision_sheet.md, rules 1 to 10)
+    enabled: true                   # the key "on" of YAML 1.1 reads as a boolean, so the switch is "enabled"
+    event_date: "2015-04-25"        # the day of the earthquake: day 0 of the crews. The campaign day of rule 4 is clock.start_date
+                                    # minus this date (21 days, D6 of E30)
+    deposit_states: [serious, destroyed]
+    crew_bases:
+      - {place: team_start, start_day: 0.0, count: null, speed_kmh: null}   # no crew limit, no travel time
+    clearing:
+      setup_days: 0.5
+      rate_m_per_day: 12.5
+      serious_share: 0.5
+      cleared_state: limited
+    vehicle_bases: [team_start, gorkha_bazar, dhading_besi, bidur, dhunche, chautara, charikot, manthali, okhaldhunga,
+                    hetauda, sindhulimadhi, dhulikhel]
+    trail_closure_chance: 0.10
+    bridge_damage:
+      edge_flags_file: worlds/nepal_2015/bridge_edges.csv
+      modes: [walk]                 # road bridges are not lost
+      hazard_grids: [data/raw/shakemap/grid.xml, data/raw/shakemap/grid_second.xml]
+      hazard_field: MMI
+      ramp_low: 6.5
+      ramp_high: 8.5
+      rate: 0.1306
+      impassable_share: 0.5
+    ground_path_from_role: reference
+    fixed_landing:
+      belief_seed_word: 2
+      belief_draws: 64
+    gate_start_hour: 0.0
+    sources:
+      event_date: "The record: the Gorkha earthquake of 25 April 2015 (DEVIATIONS.md E31 rule 2)"
+      deposit_states: "Assumption (E31 rule 2). Winter et al. 2013, Table 1 (high speed roads): serious = one lane blocked, destroyed = complete blockage"
+      crew_bases: "Assumption, chosen with the Dhunche record (E31 rule 3; decision_sheet.md section 2)"
+      clearing.setup_days: "Ridge point of the 2015 record, Logistics Cluster [SU], [M] (E31 rule 3, J5). No direct source"
+      clearing.rate_m_per_day: "Ridge point of the 2015 record (E31 rule 3, J5). Range for the paper: 7.5 to 20 m"
+      clearing.serious_share: "Assumption (E31 rule 3: 'serious' needs half the work)"
+      clearing.cleared_state: "E31 rule 4: an open deposit leaves the road damaged but passable (assumption)"
+      vehicle_bases: "Assumption: the 11 district headquarters and Kathmandu (E31 rule 5)"
+      trail_closure_chance: "Choice, fit on the trail record of 2015 and 2016; 0.05 to 1.0 fit within 1.3 log units (E31 rule 7)"
+      bridge_damage.edge_flags_file: "OSM extract of 1 January 2016, way tag bridge (results/road_closure_model/data_scout/edge_facts.parquet)"
+      bridge_damage.modes: "E31 rule 8: road bridges are not lost [EEFIT]; trail bridges only"
+      bridge_damage.hazard_grids: "USGS ShakeMap grids of the events of 25 April and 12 May 2015 (config.yaml sources); the larger value"
+      bridge_damage.hazard_field: "MMI of the ShakeMap grid (E31 rule 8, J10)"
+      bridge_damage.ramp_low: "Assumption (E31 rule 8; the MMI bounds have no source)"
+      bridge_damage.ramp_high: "Assumption (E31 rule 8; the MMI bounds have no source)"
+      bridge_damage.rate: "Calc (results/road_closure_model/corrections/k_model.py, logs/k5_summary.txt: 0.13060): 82 damaged tagged trail bridges in the 11 districts, record 79 to 85 of about 1,000 in 14 districts [NT-BRIDGE], [PDNA-B]"
+      bridge_damage.impassable_share: "Assumption (E31 rule 8: half of the damaged bridges close for all)"
+      ground_path_from_role: "E31 rule 9 and the measurement of the sheet: a ward has a ground path if a trip from one reference place (the 11 headquarters and Kathmandu) is finite"
+      fixed_landing.belief_seed_word: "E31 J3: the belief draws are a set of their own, never a true state (seed word chosen in this build)"
+      fixed_landing.belief_draws: "E31 J3 and the sheet: 64 belief draws"
+      gate_start_hour: "E31 rule 10: the state of 16 May holds for the full campaign"
+  observed:
+    impassable_file: data/raw/hdx_roads/impassable/Impassable_Roads_Nepal_April_28th_2015.shp
+    match_m: 40.0
+    min_share: 0.2
+
+access_rules:
+  - name: chumanubri
+    units: [360501, 360502, 360503, 360504, 360505, 360506, 360507]
+    min_ground_hours: 50.0          # D3. Test: 37.5
+    source: "Al Jazeera, 22 September 2015, Flying over Nubri valley in Nepal: the earthquake destroyed the bridges to Arughat"
+
+places:
+  file: worlds/nepal_2015/places_main.csv
+  landing_source: {file: data/processed/landing_places.parquet, types: [helipad, heliport, aerodrome]}
+  use_rows_outside_main_world: false
+
+teams:
+  count: 11
+  start_sets:
+    - {label: "all at the team start", places: [team_start]}
+    - label: "one at each headquarters"
+      places: [gorkha_bazar, dhading_besi, bidur, dhunche, chautara, charikot, manthali, okhaldhunga, hetauda, sindhulimadhi, dhulikhel]
+  main_start: "all at the team start"
+  persons: 2
+
+clock:
+  budget_hours: 200
+  work_hours_per_day: 10
+  start_date: "2015-05-16"          # D6
+
+survey:
+  hours_per_house: 0.001935483870967742
+  hours_per_root_area: 0.00039598255710504647
+  min_hours: 1.0
+  max_hours: 12.0
+  heavy_grades: [4, 5]
+
+aircraft:
+  rows:                             # D7 final (DEVIATIONS.md E31f, step 4: K1, K2 and K3 pass): 230 km/h, tank 2.87 h, reserve 0.33 h
+    - {name: helicopter_1, start_place: kathmandu_airport, speed_kmh: 230.0, start_hour: 0.0, tank_hours: 2.87, reserve_hours: 0.33, seats: 4, ground_hours: 0.5}
+    - {name: helicopter_2, start_place: kathmandu_airport, speed_kmh: 230.0, start_hour: 0.0, tank_hours: 2.87, reserve_hours: 0.33, seats: 4, ground_hours: 0.5}
+  helicopter_hours: 15.0            # D8 final (E31f, step 4: median demand 44.1 h, inside the band 15 to 60). Training range 7.5 to 30
+  refuel_hours: 0.5
+
+standard_behaviours:
+  faster_flights_only: true
+  equal_hours_tolerance: 0.01
+  shared_flights: true              # S5-4
+  second_landing_row: true          # S5-8: result C5 of step 4 (E31f; another landing row passes in 47.5% of the requests)
+  hold_at_booking: true             # J8: the budget test of a flight into a piece with no ground path pays the job and
+                                    # the hold. With false (E31d E4) the open holds can exceed hh_left and teams stay in
+                                    # the piece (step 5 check: 20 teams in 24 campaigns). The T19 test sets it false.
+  deadline_slack_hours: 16.5        # result C4 of step 4 (E31f): the largest wait at the pick-up place, 16.4 h, rounded up.
+                                    # A15 item e (step 12) reads it. No code of study 1 uses it
+
+score:
+  under_factor: 2.0
+  report_factors: [1.0, 1.5, 2.0, 3.0, 5.0]
+  community_share: 0.5
+  unknown_share: 0.1
+  unseen_mode: isolation_power
+  unseen_seen_share: 0.2
+  isolation_exponent: 0.75
+  isolation_floor_hours: 1.0
+  no_ground_path_access_hours: 50.0   # E30c C1 (step 5 S5-1): also a ward with no access (E31 J6 not applied)
+
+report:
+  sets:
+    - {name: chumanubri, groups: [3605]}
+    - {name: dharche, groups: [3606]}
+  route_map_region: Sindhupalchok
+
+machine:
+  memory_limit_gb: null
+  batch_campaigns: 48
+
+check_trips:                        # step 3 plan, section 6.7. No pass limit (area A06)
+  - {name: "team start to Kathmandu airport", from: team_start, to: kathmandu_airport, reference: "4.1 km in a straight line, no known time"}
+  - {name: "Kathmandu airport to team start", from: kathmandu_airport, to: team_start, reference: "4.1 km in a straight line, no known time"}
+  - {name: "team start to Soti Khola", from: team_start, to: [84.8546582, 28.1353447], reference: "126 km in 6 to 8 hours [KK1], area file A06"}
+  - {name: "team start to the headquarters of Rasuwa (Dhunche)", from: team_start, to: dhunche, reference: "no known time"}
+  - {name: "team start to the headquarters of Gorkha", from: team_start, to: gorkha_bazar, reference: "no known time"}
+  - {name: "team start to the headquarters of Dolakha (Charikot)", from: team_start, to: charikot, reference: "no known time"}

@@ -1,0 +1,79 @@
+place_id,name,region,lon,lat,air_lon,air_lat,point,roles,source,in_main_world
+gorkha_bazar,Gorkha Bazar,Gorkha,84.625943,27.996958,,,unit,reference,OSM admin_centre node of the district relation,true
+dhading_besi,Dhading Besi,Dhading,84.89528,27.910893,,,unit,reference,OSM admin_centre node of the district relation,true
+bidur,Bidur,Nuwakot,85.146446,27.89526,,,unit,reference,OSM admin_centre node of the district relation,true
+dhunche,Dhunche,Rasuwa,85.296058,28.112795,,,unit,reference,OSM admin_centre node of the district relation,true
+chautara,Chautara,Sindhupalchok,85.714765,27.775136,,,unit,reference,OSM admin_centre node of the district relation,true
+charikot,Charikot,Dolakha,86.048832,27.663563,,,unit,reference,OSM admin_centre node of the district relation,true
+manthali,Manthali,Ramechhap,86.060756,27.381618,,,unit,reference,OSM admin_centre node of the district relation,true
+okhaldhunga,Okhaldhunga,Okhaldhunga,86.501404,27.317984,,,unit,reference,OSM admin_centre node of the district relation,true
+hetauda,Hetauda,Makwanpur,85.032659,27.429585,,,unit,reference,OSM admin_centre node of the district relation,true
+sindhulimadhi,Sindhulimadhi,Sindhuli,85.915497,27.213335,,,unit,reference,OSM admin_centre node of the district relation,true
+dhulikhel,Dhulikhel,Kavrepalanchok,85.552917,27.618921,,,unit,reference,OSM admin_centre node of the district relation,true
+kathmandu,Kathmandu,,85.324,27.717,85.359,27.697,own,team_start;aircraft_base;landing;fuel;reference,scenarios.py and config.yaml of 10 October 2026 (step 5 stand-in: the role fuel),true
+OSM_N2319501384,osm_aerodrome_2319501384,Dolakha,86.2306576,27.6258495,,,unit,landing,OSM extract of 1 January 2016,true
+OSM_N2560776061,osm_helipad_2560776061,Rasuwa,85.5680726,28.2115159,,,unit,landing,OSM extract of 1 January 2016,true
+OSM_N3476861529,osm_helipad_3476861529,Kavrepalanchok,85.5224736,27.7131008,,,unit,landing,OSM extract of 1 January 2016,true
+OSM_N3476861530,osm_helipad_3476861530,Kavrepalanchok,85.521004,27.7112228,,,unit,landing,OSM extract of 1 January 2016,true
+OSM_N3476861531,osm_helipad_3476861531,Kavrepalanchok,85.5204101,27.7107705,,,unit,landing,OSM extract of 1 January 2016,true
+OSM_N3477288101,osm_helipad_3477288101,Nuwakot,85.150606,27.9024836,,,unit,landing,OSM extract of 1 January 2016,true
+OSM_N3477288144,osm_helipad_3477288144,Nuwakot,85.3686602,27.9672155,,,unit,landing,OSM extract of 1 January 2016,true
+OSM_N3479847896,osm_helipad_3479847896,Gorkha,85.1102367,28.5868476,,,unit,landing,OSM extract of 1 January 2016,true
+OSM_N3483347165,osm_helipad_3483347165,Gorkha,84.6282841,27.9723594,,,unit,landing,OSM extract of 1 January 2016,true
+OSM_N3485179840,osm_helipad_3485179840,Makwanpur,84.9803799,27.4504693,,,unit,landing,OSM extract of 1 January 2016,true
+OSM_N3486389727,osm_helipad_3486389727,Nuwakot,85.0473257,27.9493835,,,unit,landing,OSM extract of 1 January 2016,true
+OSM_N3500088465,osm_helipad_3500088465,Rasuwa,85.4216838,28.1588602,,,unit,landing,OSM extract of 1 January 2016,true
+OSM_N3502828248,osm_helipad_3502828248,Dolakha,86.0494747,27.6697415,,,unit,landing,OSM extract of 1 January 2016,true
+OSM_N3504624850,osm_helipad_3504624850,Kavrepalanchok,85.86871,27.60387,,,unit,landing,OSM extract of 1 January 2016,true
+OSM_N3504753344,osm_helipad_3504753344,Ramechhap,85.86847,27.41982,,,unit,landing,OSM extract of 1 January 2016,true
+OSM_N3511449990,osm_helipad_3511449990,Okhaldhunga,86.5027804,27.3145406,,,unit,landing,OSM extract of 1 January 2016,true
+OSM_N3512058586,osm_helipad_3512058586,Sindhupalchok,85.7276424,27.7712274,,,unit,landing,OSM extract of 1 January 2016,true
+OSM_N3512927708,osm_helipad_3512927708,Sindhuli,85.9177,27.20779,,,unit,landing,OSM extract of 1 January 2016,true
+OSM_N3513156727,osm_helipad_3513156727,Dolakha,86.07116,27.84463,,,unit,landing,OSM extract of 1 January 2016,true
+OSM_N3513173863,osm_helipad_3513173863,Dolakha,86.19669,27.80616,,,unit,landing,OSM extract of 1 January 2016,true
+OSM_N3513225437,osm_helipad_3513225437,Dolakha,86.08334,27.75001,,,unit,landing,OSM extract of 1 January 2016,true
+OSM_N3524370768,osm_helipad_3524370768,Dolakha,86.1696712,28.0475533,,,unit,landing,OSM extract of 1 January 2016,true
+OSM_N3538232385,osm_helipad_3538232385,Sindhuli,86.2517651,26.9922687,,,unit,landing,OSM extract of 1 January 2016,true
+OSM_N3551732481,osm_helipad_3551732481,Kavrepalanchok,85.625,27.65483,,,unit,landing,OSM extract of 1 January 2016,true
+OSM_N3552424083,osm_helipad_3552424083,Okhaldhunga,86.2970038,27.4452311,,,unit,landing,OSM extract of 1 January 2016,true
+OSM_N3618209544,osm_helipad_3618209544,Sindhuli,86.0455878,27.0400786,,,unit,landing,OSM extract of 1 January 2016,true
+OSM_W228710272,osm_helipad_228710272,Kavrepalanchok,85.63167155555556,27.655546988888887,,,unit,landing,OSM extract of 1 January 2016,true
+OSM_W229167625,osm_aerodrome_229167625,Ramechhap,86.06007282857142,27.393288838095238,,,unit,landing,OSM extract of 1 January 2016,true
+OSM_W249485807,osm_helipad_249485807,Rasuwa,85.50303693999999,28.215542015000004,,,unit,landing,OSM extract of 1 January 2016,true
+OSM_W265006463,osm_helipad_265006463,Rasuwa,85.29459744500001,28.111471020000003,,,unit,landing,OSM extract of 1 January 2016,true
+OSM_W291296342,osm_helipad_291296342,Gorkha,84.62803865555556,28.004505622222226,,,unit,landing,OSM extract of 1 January 2016,true
+OSM_W291730712,osm_aerodrome_291730712,Gorkha,84.46637304838708,28.038769441935486,,,unit,landing,OSM extract of 1 January 2016,true
+OSM_W298464454,osm_helipad_298464454,Nuwakot,85.1331845235294,27.887028529411765,,,unit,landing,OSM extract of 1 January 2016,true
+OSM_W300465732,osm_helipad_300465732,Ramechhap,86.17015467058823,27.550233464705883,,,unit,landing,OSM extract of 1 January 2016,true
+OSM_W303116446,osm_helipad_303116446,Gorkha,84.62246803999999,27.99941488,,,unit,landing,OSM extract of 1 January 2016,true
+OSM_W314363677,osm_helipad_314363677,Makwanpur,85.13805456470588,27.650671882352942,,,unit,landing,OSM extract of 1 January 2016,true
+OSM_W314363678,osm_helipad_314363678,Makwanpur,85.13553470000001,27.646676058823534,,,unit,landing,OSM extract of 1 January 2016,true
+OSM_W314619565,osm_aerodrome_314619565,Okhaldhunga,86.55066601666665,27.30349644166667,,,unit,landing,OSM extract of 1 January 2016,true
+OSM_W340429060,osm_helipad_340429060,Dolakha,86.11039876666668,27.482770677777776,,,unit,landing,OSM extract of 1 January 2016,true
+OSM_W340429061,osm_helipad_340429061,Dolakha,86.10728642222222,27.48683001111111,,,unit,landing,OSM extract of 1 January 2016,true
+OSM_W340435184,osm_helipad_340435184,Makwanpur,84.89399474444446,27.46894877777778,,,unit,landing,OSM extract of 1 January 2016,true
+OSM_W340435186,osm_helipad_340435186,Ramechhap,86.06077286666667,27.381287422222222,,,unit,landing,OSM extract of 1 January 2016,true
+OSM_W340435187,osm_helipad_340435187,Makwanpur,84.72784423333333,27.575058922222226,,,unit,landing,OSM extract of 1 January 2016,true
+OSM_W340435188,osm_helipad_340435188,Makwanpur,85.13496711111111,27.53987711111111,,,unit,landing,OSM extract of 1 January 2016,true
+OSM_W340445332,osm_helipad_340445332,Ramechhap,86.08460078888889,27.323260766666667,,,unit,landing,OSM extract of 1 January 2016,true
+OSM_W340822127,osm_helipad_340822127,Makwanpur,85.18384387058825,27.388089735294116,,,unit,landing,OSM extract of 1 January 2016,true
+OSM_W341169803,osm_helipad_341169803,Sindhupalchok,85.89543571176469,27.800881876470584,,,unit,landing,OSM extract of 1 January 2016,true
+OSM_W341406462,osm_helipad_341406462,Makwanpur,85.14119344,27.540219765,,,unit,landing,OSM extract of 1 January 2016,true
+OSM_W341587236,osm_helipad_341587236,Nuwakot,85.17174025384617,27.963992023076926,,,unit,landing,OSM extract of 1 January 2016,true
+OSM_W341857968,osm_helipad_341857968,Gorkha,84.58654846499999,27.905008375,,,unit,landing,OSM extract of 1 January 2016,true
+OSM_W341858184,osm_helipad_341858184,Gorkha,84.589282015,27.906988254999998,,,unit,landing,OSM extract of 1 January 2016,true
+OSM_W342301427,osm_helipad_342301427,Sindhupalchok,85.5728153,27.824083407142858,,,unit,landing,OSM extract of 1 January 2016,true
+OSM_W342310604,osm_helipad_342310604,Sindhupalchok,85.72797897499998,27.77179614166667,,,unit,landing,OSM extract of 1 January 2016,true
+OSM_W342366766,osm_helipad_342366766,Rasuwa,85.56804496,28.211434944999997,,,unit,landing,OSM extract of 1 January 2016,true
+OSM_W342383567,osm_helipad_342383567,Sindhupalchok,85.92708343,27.911471179999996,,,unit,landing,OSM extract of 1 January 2016,true
+OSM_W342471654,osm_helipad_342471654,Dolakha,85.94468097500001,27.7118712625,,,unit,landing,OSM extract of 1 January 2016,true
+OSM_W342534624,osm_helipad_342534624,Dhading,84.99460093529413,27.801694464705882,,,unit,landing,OSM extract of 1 January 2016,true
+OSM_W342600133,osm_helipad_342600133,Dolakha,86.03492216470588,27.681803258823525,,,unit,landing,OSM extract of 1 January 2016,true
+OSM_W342672683,osm_helipad_342672683,Gorkha,84.808437,28.03881808,,,unit,landing,OSM extract of 1 January 2016,true
+OSM_W343872753,osm_helipad_343872753,Rasuwa,85.24308687857142,28.162606792857137,,,unit,landing,OSM extract of 1 January 2016,true
+OSM_W344532092,osm_helipad_344532092,Dolakha,86.20962976,27.91081413,,,unit,landing,OSM extract of 1 January 2016,true
+OSM_W344551862,osm_helipad_344551862,Sindhuli,85.91773238235295,27.20777821764706,,,unit,landing,OSM extract of 1 January 2016,true
+OSM_W344619193,osm_helipad_344619193,Dolakha,86.21751983,27.841177455,,,unit,landing,OSM extract of 1 January 2016,true
+OSM_W345024377,osm_helipad_345024377,Dolakha,86.04679349999999,27.669384555555556,,,unit,landing,OSM extract of 1 January 2016,true
+OSM_W358129584,osm_helipad_358129584,Dhading,84.95872307058823,28.009160464705882,,,unit,landing,OSM extract of 1 January 2016,true
+OSM_W364427344,osm_helipad_364427344,Gorkha,84.82845062,28.12228496,,,unit,landing,OSM extract of 1 January 2016,true

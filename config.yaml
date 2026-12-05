@@ -1,0 +1,530 @@
+# GORKHA settings. This file mirrors README.md.
+# Each number is a fixed default from the README. Do not tune a number.
+
+seed: 2015
+
+paths:
+  raw: data/raw
+  processed: data/processed
+  figures: figures
+  results: results
+
+# README Section 2
+study_area:
+  crs: "EPSG:32645"
+  # West, south, east, north. This box is only the extent of the first OSM query for the
+  # district polygons. It is not a model setting.
+  search_bbox: [84.2, 26.7, 86.9, 29.0]
+  districts:
+    - Gorkha
+    - Dhading
+    - Nuwakot
+    - Rasuwa
+    - Sindhupalchok
+    - Dolakha
+    - Ramechhap
+    - Okhaldhunga
+    - Makwanpur
+    - Sindhuli
+    - Kavrepalanchok
+  # README Section 7.1: the town of the district headquarters.
+  hq_towns:
+    Gorkha: Gorkha Bazar
+    Dhading: Dhading Besi
+    Nuwakot: Bidur
+    Rasuwa: Dhunche
+    Sindhupalchok: Chautara
+    Dolakha: Charikot
+    Ramechhap: Manthali
+    Okhaldhunga: Okhaldhunga
+    Makwanpur: Hetauda
+    Sindhuli: Sindhulimadhi
+    Kavrepalanchok: Dhulikhel
+  # Longitude and latitude of each headquarters town: the `admin_centre` node of the OSM district
+  # relation (copied from gorkha/data/interim/osm_districts.gpkg). Each point is in the town of the
+  # list above. The start ward of a district is the ward that contains this point.
+  hq_points:
+    Gorkha: [84.625943, 27.996958]
+    Dhading: [84.895280, 27.910893]
+    Nuwakot: [85.146446, 27.895260]
+    Rasuwa: [85.296058, 28.112795]
+    Sindhupalchok: [85.714765, 27.775136]
+    Dolakha: [86.048832, 27.663563]
+    Ramechhap: [86.060756, 27.381618]
+    Okhaldhunga: [86.501404, 27.317984]
+    Makwanpur: [85.032659, 27.429585]
+    Sindhuli: [85.915497, 27.213335]
+    Kavrepalanchok: [85.552917, 27.618921]
+
+sources:
+  survey_structure: data/raw/survey/csv_building_structure.csv
+  survey_mapping: data/raw/survey/ward_vdcmun_district_name_mapping.csv
+  shakemap_grid: data/raw/shakemap/grid.xml
+  shakemap_grid_second: data/raw/shakemap/grid_second.xml     # event us20002ejl, 12 May 2015, copied from gorkha
+  shakemap_event: us20002926
+  landslides_full_layer: data/raw/landslides/Full20170209.shp
+  roads_2015: data/raw/roads_2015
+  fragility_file: data/raw/gem/structural_fragility_params_PGA.csv
+  osm_ward_tags: {boundary: administrative, admin_level: "9"}
+  # One of the two hosts of overpass-api.de (the main OSM Overpass server). osmnx uses IPv4,
+  # and the IPv4 address of the other host does not answer from this network.
+  overpass_url: https://gall.openstreetmap.de/api
+  # Overpass servers for the graph download, in the sequence of the attempts. The download changes
+  # the server after a network error. The two hosts of overpass-api.de stopped accepting connections
+  # from this network after 16 of 22 area queries, so two public mirrors of the same OSM data come first.
+  overpass_hosts: [overpass.openstreetmap.fr, overpass.kumi.systems, gall.openstreetmap.de, lambert.openstreetmap.de]
+  stac_api: https://planetarycomputer.microsoft.com/api/stac/v1
+  landsat_collection: landsat-c2-l2
+  landsat_platform: landsat-8
+  dem_collection: cop-dem-glo-30
+
+# README Section 3
+survey:
+  severe_grades: [4, 5]
+  # Priority sequence of the structural classes. The first class with a flag applies.
+  classes: [RC, URM-cement, URM-mud, Wood]
+  class_flags:
+    RC: [has_superstructure_rc_engineered, has_superstructure_rc_non_engineered]
+    URM-cement: [has_superstructure_cement_mortar_brick, has_superstructure_cement_mortar_stone]
+    URM-mud: [has_superstructure_mud_mortar_stone, has_superstructure_mud_mortar_brick, has_superstructure_adobe_mud, has_superstructure_stone_flag]
+    Wood: [has_superstructure_timber, has_superstructure_bamboo]
+  class_default: URM-mud
+
+ward_join:
+  fuzzy_min_score: 90
+  gate_min_building_share: 0.90
+  # Manual review of results/crosswalk_unmatched.csv. Decision of the user on 2026-10-08:
+  # use the same pairs as the earlier gorkha project. Without these pairs the gate fails (87.02%).
+  manual_review:
+    # Survey vdcmun_id: OSM relation of the municipality. The comment gives the two names.
+    municipalities:
+      3603: 10524453   # Barpak Sulikot : Sulikot (Gorkha)
+      3604: 10524450   # Bhimsen Thapa : Bhimsen (Gorkha)
+      2201: 10427742   # Baitedhar : Baiteshwor (Dolakha)
+      2302: 10534609   # Balephi : Balefi (Sindhupalchok)
+      3009: 7437233    # Neelakantha : Nilakantha (Dhading)
+      2803: 10534793   # Dupcheshwor : Ducheshwar (Nuwakot)
+      2813: 10534784   # Tarakeshwor : Tarkeshwar (Nuwakot)
+      2001: 10442752   # Dudhouli : Dudhauli (Sindhuli)
+      2310: 10534618   # Melanchi : Melamchi (Sindhupalchok)
+      2301: 10534607   # Bahrabise : Barhabise (Sindhupalchok)
+      2306: 10534617   # Indrawoti : Indrawati (Sindhupalchok)
+    # Survey ward_id: survey vdcmun_id of the municipality that contains the ward.
+    # The survey lists ward 230209 as Balephi ward 9. It is Bahrabise ward 9 (OSM "Barhabise-09").
+    ward_municipality:
+      230209: 2301
+    # Survey ward_id: ward number in OSM. Marin has the survey numbers 1 to 6 and 8, and the
+    # OSM numbers 1 to 7.
+    ward_numbers:
+      200608: 7
+  # Municipality types at the end of a name. The survey spells one type "Sub-Metropolitian City".
+  name_suffixes: ["Rural Municipality", "Municipality", "Sub-Metropolitian City", "Sub-Metropolitan City", "Metropolitan City", "Gaunpalika", "Nagarpalika", "Upamahanagarpalika"]
+
+fragility:
+  damage_state: DS3
+  # The four GEM class codes. Milestone 3 selects them with the fixed rule of README Section 3.
+  gem_class_rule:
+    RC: reinforced concrete frame with masonry infill, low code, low-rise
+    URM-cement: unreinforced clay brick or stone masonry in cement mortar, low-rise
+    URM-mud: unreinforced masonry in mud mortar, low-rise
+    Wood: wood frame, low-rise
+  # The GEM file has no token for the mortar type and no token for "low-rise". The user approved
+  # these codes on 2026-10-08: resistance level equal to the code level, no roof token, and the
+  # most frequent number of storeys of the class in the survey.
+  gem_class_codes:
+    RC: "CR/LFINF/CDL+ERL/H:2"
+    URM-cement: "MUR+CLBRS/LWAL/CDN+ERN/H:1"
+    URM-mud: "MUR+STRUB/LWAL/CDN+ERN/H:2"
+    Wood: "W/LFM/CDN+ERN/H:2"
+
+# README Section 4
+imagery:
+  date_start: "2014-10-01"
+  date_end: "2015-04-24"
+  resolution_m: 30
+  bands: [coastal, blue, green, red, nir08, swir16, swir22]
+  scale: 0.0000275
+  offset: -0.2
+  qa_mask_flags: [fill, dilated_cloud, cloud, cloud_shadow, snow]
+  tile_pixels: 32
+  tile_min_ward_share: 0.30
+  encoder_weights: ResNet18_Weights.LANDSAT_OLI_SR_MOCO
+  # Input normalization of the weights: SSL4EO-L stores the reflectance range 0 to 0.3 as 8-bit
+  # values (torchgeo, experiments/ssl4eo/landsat/compress_oli_sr.sh), and the transform of the
+  # weights divides by 255.
+  encoder_input_range: [0.0, 0.3]
+  embedding_dim: 512
+  pca_dim: 32
+
+# README Section 5
+synthetic:
+  n_train: 10000
+  n_val: 500
+  seed_train: 2015
+  seed_val: 2016
+  shaking_std: [0.2, 0.6]
+  shaking_length_km: [5, 30]
+  fragility_std: 0.3
+  mean_clip: [0.01, 0.99]
+  event_bias_std: 0.5
+  residual_std: [0.3, 1.0]
+  residual_length_km: [2, 20]
+
+# README Section 6.1
+tnp:
+  d_model: 128
+  layers: 6
+  heads: 4
+  feed_forward: 256
+  dropout: 0.1
+  sigma_min: 0.01
+  max_context_share: 0.5
+  learning_rate: 0.0003
+  batch_tasks: 16
+  steps: 20000
+
+# README Section 6.2
+campaign:
+  budget_hours: 100
+  # Base survey time: the time for a ward with the median number of buildings and the median area.
+  survey_hours: 3
+  # Decision of the user on 2026-10-08: the survey time of a ward comes from its number of buildings
+  # and its area. hours = survey_hours x (building_share x buildings / median buildings
+  # + (1 - building_share) x sqrt(area / median area)), in the limits below.
+  survey_time: {building_share: 0.5, min_hours: 1.0, max_hours: 12.0}
+
+router:
+  d_model: 128
+  layers: 3
+  heads: 8
+  feed_forward: 512
+  logit_clip: 10
+  travel_scale_hours: 10
+  hq_start_probability: 0.5
+  baseline_episodes: 256
+  baseline_p_value: 0.05
+  learning_rate: 0.0003
+  batch_episodes: 64
+  batches_per_epoch: 50
+  epochs: 200
+  # Standard training methods (judgment of the agent, validation data only; see DEVIATIONS.md, C2).
+  grad_clip: 1.0
+  entropy_bonus: 0.002
+  lr_factor: 0.5
+  lr_patience: 6
+  lr_min: 0.00000625
+  stop_patience: 14
+
+# README Section 6.3
+kriging:
+  variogram_model: exponential
+  trend_refit_min_wards: 5
+  variogram_refit_min_wards: 10
+
+# README Section 6.4
+network:
+  buffer_km: 2
+  # Decision of the user on 2026-10-08: the road area is the outer shape of the 11 districts with
+  # this margin, so that a team can drive through Kathmandu and other areas outside the survey area.
+  region_margin_km: 10
+  # Largest grade of an edge (rise / length). A larger value from the DEM is not real for a short edge.
+  max_grade: 0.6
+  network_type: all
+  vehicle_speed_kmh:
+    trunk: 40
+    primary: 40
+    secondary: 30
+    tertiary: 25
+    unclassified: 20
+    residential: 20
+    service: 20
+    track: 15
+  tobler: {max_kmh: 6, slope_factor: 3.5, offset: 0.05}
+  # Decision of the user on 2026-10-08: risk of the route. The cost of an edge in budget hours is
+  # its travel time times its risk factor. The same cost applies to each campaign. The values are
+  # judgments (not measured): a major road without a landslide near it is safe, a small road has
+  # more risk, a trail (hike or trek) has more, and an edge near a landslide has the most.
+  risk:
+    major_types: [motorway, trunk, primary, secondary, tertiary]
+    major_road: 1.0
+    small_road: 1.25
+    trail: 1.5
+    trail_steep: 2.0
+    steep_grade: 0.3
+    landslide_near_m: 100
+    near_landslide_factor: 2.0
+  access_detour_factor: 1.3
+  access_speed_kmh: 4
+  # Decision of the user on 2026-10-08: the graph is the road and trail network of 2015 (Survey
+  # Department of Nepal, from OCHA), not the OSM network of today. Each class of that layer has
+  # the speed of the equivalent OSM type of the README table. "walk" = Tobler speed.
+  classes_2015:
+    Highway: 40                  # trunk, primary
+    Feeder Road: 30              # secondary
+    District Road: 25            # tertiary
+    Other Road: 20               # unclassified
+    Built Up: 20
+    Built up Area: 20
+    Bridge Road: 20
+    Road Tunnel 1: 20
+    Causeway: 20
+    Cart track: 15               # track
+    Main Trail: walk             # path
+    Local Trails: walk
+    "Bridge Trails &Tracks": walk
+    Crossing Ford: walk
+    Crossing Ferry: walk
+
+# README Section 7
+evaluation:
+  starts_per_district: 5
+  calibration_hours: [0, 25, 50, 100]
+  calibration_z: 1.96
+  sim_to_real_maps: 50
+
+# Random road states after the landslides (decision of the user, 2026-10-08). The damage state of a
+# road that a landslide crosses comes from the fragility curves of Winter et al. (2014). Each
+# campaign has one road state, known to the teams at hour 0.
+road_states:
+  n_train: 96
+  n_test: 30
+  # Landslide volume from its area: V = volume_a * A ^ volume_g (m3, m2). Larsen et al. (2010), from memory, not verified.
+  volume_a: 0.146
+  volume_g: 1.332
+  limited_cost_factor: 3.0      # limited damage: passable at a higher cost (judgment)
+  serious_cost_factor: 4.0      # serious damage: no vehicle, the team walks across (judgment)
+  destroyed_foot_factor: 8.0    # destroyed: no vehicle, a team goes around the damage on foot (judgment)
+  extreme_volume_m3: 100000     # a destroyed road under a landslide of this volume or more is blocked for all
+  # Repair of the network build (decision of the user, 2026-10-09: "fix the road table based on the actual
+  # road network in Nepal in 2015; if the only path between two wards is a trail, respect that; no
+  # straight-line limits"). Details and the measured numbers: DEVIATIONS.md, E13.
+  join_gap_m: 1000              # two pieces of the network with ends this close get a walking link (judgment of the agent: 99% of the loose pieces; a walk of 15 minutes; E13)
+  extreme_blocks_trails: false  # false: a walking edge under an extreme landslide is "destroyed" (on foot around the debris); true: blocked for all, as before E13. Confirmed by the user (E13, decision 1a, 9 October 2026)
+  damage_on_section: true       # true: the damage factor applies to the crossed length plus landslide_near_m on each side; false: to the full edge, as before E13. Confirmed by the user (E13, decision 1b, 9 October 2026)
+  # Decision of the user (E13, decision 1c, 9 October 2026): "let a destroyed road be walked at the destroyed rate".
+  # In 2015 people and porters crossed the landslide debris on roads on foot. The risk factors stand for the danger.
+  extreme_blocks_roads: false   # false: a vehicle edge under an extreme landslide is "destroyed" (on foot around the debris, factor 8), nothing is blocked for all, every ward has a ground path; true: blocked for all (state 4), as before decision 1c
+
+# Multi-team design (decisions of the user, 2026-10-08): one campaign for all 945 wards.
+multi_team:
+  teams: 11
+  budget_hours: 200
+  # Score: for each ward, under_factor x (destroyed houses that the map misses) + 1 x (destroyed houses
+  # that the map claims too many). Each method reports mean + shift x std as its estimate, where the
+  # shift is the standard normal quantile of under_factor / (under_factor + 1).
+  under_factor: 2.0
+  community_share: 0.5         # score: share of the part where each municipality counts the same (0 = houses only, 1 = communities only)
+  unknown_share: 0.1           # score: a fully unseen municipality costs this share of the houses of a mean municipality for each hour; the charge falls with the share of its houses that teams have seen (E16)
+  # Form of the charge (test of 10 October 2026; DEVIATIONS.md, E17). "houses": the unseen share of the houses of each
+  # municipality (E16, the default). "equal": each municipality carries the full charge until the teams have seen
+  # unseen_seen_share of its houses, with a linear fade. "isolation": "equal" times a weight for the ground cost from the
+  # nearest start place (0.5 to 4 times the median, scaled to a mean of 1). The sum at hour 0 is 110 in every form.
+  unseen_mode: houses
+  unseen_seen_share: 0.2       # "equal" and "isolation": a municipality counts as seen at this share of its houses
+  # "isolation_power" (decision of the owner, 9 October 2026; DEVIATIONS.md, E17a): the "houses" form times a weight for
+  # each municipality. The access hours of a municipality are the mean over its wards, weighted by the houses, of the
+  # lowest ground cost from one of the 12 start places to the ward. The weight is max(access hours,
+  # isolation_floor_hours) to the power isolation_exponent, scaled to a mean of 1. The exponent 0 gives "houses".
+  # The two keys have no effect in the other forms. One run can set them with GORKHA_MULTI_OVERRIDES (src/multi.py).
+  isolation_exponent: 1.0      # "isolation_power": the strength gamma of the weight
+  isolation_floor_hours: 1.0   # "isolation_power": access hours below this value count as this value (judgment of the agent)
+  report_factors: [1.0, 1.5, 2.0, 3.0, 5.0]
+  # Estimator for the full map (judgment of the agent, validation data only).
+  tnp_max_context_share: 0.4
+  tnp_batch: 16
+  tnp_max_steps: 16000
+  tnp_stop_patience: 6
+  # Map model in use: the file that tnp_full.load_model() loads without an argument. Version 1 is
+  # tnp_full.pt. Version 2 (tnp_full_v2.pt, DEVIATIONS.md E14) is in use only after the user adopts it.
+  tnp_checkpoint: tnp_full_v2.pt
+  # Version 2 of the map model (decision of the user, 2026-10-09): with the probability
+  # tnp_small_context_share, a training task has 0 to tnp_small_context_max surveyed wards (uniform).
+  # The other tasks have 0 to tnp_max_context_share x 945 surveyed wards, as in version 1. The values
+  # are judgments of the agent. The run of version 1 reached its maximum of 16,000 steps with the best
+  # checkpoint at step 15,500, so version 2 has a larger maximum and the same stop rule.
+  tnp_small_context_share: 0.35
+  tnp_small_context_max: 12
+  tnp_v2_max_steps: 24000
+  # Placement and routing policy (judgment of the agent, validation data only).
+  policy:
+    d_model: 64
+    layers: 2
+    heads: 4
+    feed_forward: 128
+    learning_rate: 0.0003
+    lr_patience: 4
+    lr_min: 0.00001
+    stop_patience: 10
+    max_epochs: 60
+    updates_per_epoch: 10
+    batch_campaigns: 6
+    replay_batch: 48
+    entropy_bonus: 0.002
+    return_scale: 20.0
+    val_road_states: 6
+    imitation_epochs: 6           # first epochs: the policy copies the rule "nearest ward" (a standard warm start)
+    # Second try for the reinforcement learning (standard methods after the first try made the router worse).
+    finetune: {learning_rate: 0.00002, stay_near: 0.5, epochs: 12}
+
+# Damage Proxy Map (NASA ARIA, ALOS-2, copied from gorkha). Decision of the user, 2026-10-08:
+# the kriging baseline (G-DIF) and GORKHA use it.
+dpm:
+  file: data/raw/dpm/dpm_alos2.tif
+  nodata: 128
+  min_pixels: 50          # a ward needs this number of valid 30 m pixels
+  min_share: 0.5          # and this share of its area in the map
+
+# Kriging baseline: G-DIF as in Loos et al. (2020) and its notebook (decision of the user, 2026-10-08).
+gdif:
+  min_surveys_for_trend: 8        # surveyed wards in an area before its regression is in use (judgment)
+  max_vif: 5                      # variance inflation factor limit of the notebook
+  min_surveys_for_variogram: 10
+  max_neighbours: 20              # the notebook uses the 2 to 20 nearest surveyed places
+
+# Simulated maps, version 2: random effects of the new input groups (see src/synthetic2.py).
+synthetic2:
+  effect_probability: 0.5
+  effect_std: 0.4                   # strength on the logit scale for one standard deviation of the group direction (judgment)
+  groups_without_effect: ["Engineering forecast", "Ward size and position"]
+
+# Learning during the campaign (default part of GORKHA; decision of the user, 2026-10-09). The values
+# are judgments of the agent. No real damage of a ward without a survey is in use.
+campaign_learning:
+  update_hours: 20            # the estimators train again each 20 hours of the campaign
+  router_update_hours: 40     # the router trains again each 40 hours
+  min_surveys: 15             # no training before this number of surveyed wards
+  holdout_share: 0.2          # share of the surveyed wards held back for the selection of the estimator
+  # Estimator 2: small neural network trend (average of several networks) plus kriging.
+  trend_hidden: 16
+  trend_members: 5
+  trend_steps: 200
+  trend_lr: 0.003
+  trend_fit_min_surveys: 150  # the small networks train again only from this number of surveyed wards (tuned on simulated maps)
+  penalty_scale: 300.0        # the penalties are multiplied by penalty_scale / number of surveyed wards
+  l2_to_pretrained: 0.02
+  l1_inputs: 0.02
+  # Transformer: short training on the surveyed wards.
+  tnp_steps: 30
+  tnp_batch: 8
+  tnp_lr: 0.00005
+  # Router: rollouts on maps sampled from the current estimate.
+  router_samples: 6
+  router_lr: 0.00005
+  sample_length_km: 10.0
+
+# Router, version 3 (decision of the user, 2026-10-09): the nearest-ward rule plus a learned correction.
+router3:
+  cost_weight: 30.0            # weight of the travel cost (in units of 10 budget hours): 3 for each hour
+  kathmandu_start_bias: 3.0    # at the start, a headquarters is preferred to Kathmandu
+  count_weight: 20.0           # at the start, a place that has a team already is not selected again
+  credit_scale: 300.0          # scale of the credit of a decision (houses)
+  place_scale: 20.0
+  learning_rate: 0.0002
+  epochs: 16
+  val_campaigns: 12
+
+# Router, version 4 (decision of the user, 2026-10-09): a learned explore-exploit router. No nearest-ward rule.
+router4:
+  explore_length_km: 15.0      # a survey gives information about wards within about this distance
+  house_scale: 50.0            # scale of the exploit and explore values (houses)
+  start_weights: [1.0, 0.5, 1.5, 1.0]   # weights of exploit, explore, and trip cost before the training
+  sharpness: 8.0               # how strongly the router prefers the ward with the highest score
+  horizon_hours: 40.0          # look-ahead of the return of a decision (later surveys of the same team)
+  reward_scale: 1000.0
+  critic_epochs: 1             # epochs in which only the value head learns
+  entropy_bonus: 0.0005
+  place_scale: 20.0
+  kathmandu_start_bias: 3.0
+  count_weight: 20.0
+  learning_rate: 0.0002
+  epochs: 16
+  val_campaigns: 12
+
+# Road state as observed on 28 April 2015 (decision of the user, 2026-10-09). Source: NGA, on the Humanitarian Data Exchange.
+observed_roads:
+  impassable_file: data/raw/hdx_roads/impassable/Impassable_Roads_Nepal_April_28th_2015.shp
+  match_m: 40.0                # a road edge within this distance of an impassable segment
+  min_share: 0.2               # minimum share of the edge length inside that distance
+
+# Helicopter (decision of the user, 2026-10-09). One helicopter for all teams of a campaign, with a pool of flight hours.
+helicopter:
+  pool_hours: 30.0             # flight hours for the full campaign
+  fixed_hours: 3.0             # hours that each flight costs the team (wait, load, land), plus the time in the air
+  speed_kmh: 150.0
+  risk_factor: 1.5             # risk factor of the time in the air (judgment; a relief helicopter crashed in May 2015)
+  min_saving_hours: 1.0        # a trip uses a flight only if it saves this many budget hours or more
+  landing_types: [helipad, heliport, aerodrome]     # OSM aeroway values of a landing place
+  base_lon_lat: [85.359, 27.697]                    # Kathmandu airport: base of the helicopter
+
+# Documented disruptions of 2015 that the landslide simulation does not give (decision of the user, 2026-10-09).
+# They apply in each road state and to each method. A flight is not affected.
+documented_access:
+  - municipality: Chumanubri Rural Municipality      # Nubri and Tsum valleys
+    min_ground_hours: 50.0                           # "only accessible by foot, a five-day walk": 5 days of 10 hours
+    source: "Al Jazeera, 22 September 2015, Flying over Nubri valley in Nepal: the earthquake destroyed the bridges to Arughat"
+
+# Learned survey planner, version 5 (src/planner.py; DEVIATIONS.md, "Planner, version 5"). The design is a decision of
+# the owner (9 October 2026). Each number in this block is a judgment of the agent, from simulated maps only.
+# Registered on 10 October 2026, 07:19 UTC, before the first training run. src/planner.py has the
+# same values as its defaults. One run can replace a value with `--set key=value`.
+planner:
+  # Network: a ward encoder, a pool for each municipality, a transformer over 110 municipality tokens, 11 team tokens
+  # and 1 global token, then three heads (stay or move; municipality and transport; ward pointer). 640,620 parameters.
+  d_model: 128
+  layers: 3
+  heads: 4
+  feed_forward: 256
+  ward_dim: 64
+  static_dim: 48
+  critic_layers: 2               # the critic is a separate network with 403,044 parameters
+  # Start values of the priors (the start structure S). Prior of a (municipality, transport) pair:
+  # value_weight x log(1 + V / house_scale) - trip_weight x log(trip + 0.5) - rival_weight x rival
+  # - committed_weight x committed teams + flight_bias on a flight.
+  value_weight: 1.0              # a (start value of the owner)
+  trip_weight: 1.5               # c (start value of the owner)
+  rival_weight: 1.0              # d (start value of the owner)
+  committed_weight: 1.0          # e (start value of the owner)
+  flight_bias: 0.0               # a flight has no extra value at the start: the shorter trip is its value
+  stay_weight: 1.0               # stay or move: weight of log(value per hour here / best value per hour elsewhere)
+  stay_bias: 0.5                 # tuned on the 36 validation campaigns (0.0 gives 155,392; 0.5 gives 153,245; 1.0 gives 163,157)
+  pointer_weight: 1.0            # ward pointer: weight of log(value per hour of the ward from the team)
+  house_scale: 50.0
+  depth_set: [1, 2, 4]           # depths of the value per hour of a municipality in the stay-or-move prior (as the greedy loop of the measurements)
+  trip_with_survey: true         # the trip of a municipality is the time until its first survey is complete (trip plus survey hours)
+  diagnostic_hq_start: false     # true only for a measurement: the teams start at the 11 headquarters
+  # Temperatures of the priors (a larger value gives a sharper choice). With 8, 8, 8 the sampled S is 2.0% worse than the
+  # greedy S, and the greedy municipality has a probability of 0.46 at hour 0.
+  move_sharpness: 8.0
+  stay_sharpness: 8.0
+  pointer_sharpness: 8.0
+  # Training (PPO on simulated campaigns, realised rewards, 2 sibling campaigns for each instance).
+  instances: 24                  # 24 instances x 2 siblings = 48 campaigns for each update
+  siblings: 2
+  pool_range: [15.0, 45.0]       # helicopter pool of a training campaign in flight hours (validation and tests: 30)
+  gae_lambda: 0.95
+  bucket_hours: 50.0             # time buckets for the centring on the siblings and for the scaling of the advantages
+  clip: 0.2
+  epochs: 4
+  minibatch: 512
+  learning_rate: 0.0003          # cosine decay over the time of the run
+  learning_rate_end: 0.00003
+  entropy: 0.01                  # linear decay over the time of the run
+  entropy_end: 0.001
+  grad_clip: 0.5
+  kl_stop: 0.02                  # no more policy epochs in an update after an epoch with a larger mean KL
+  return_scale: 10000.0          # the critic learns the return divided by this number of houses
+  critic_base: 0.5               # start value of the critic: this share of (true error of the unclaimed wards x remaining share of the campaign)
+  critic_lr_factor: 3.0          # the learning rate of the critic is this factor times the learning rate of the policy
+  critic_target: monte_carlo     # the critic learns the sum of the rewards to the end of the campaign
+  # Validation: 36 fixed paired campaigns (validation maps 300 to 335, road states 90 to 95), greedy decisions.
+  validate_every: 20
+  val_first_map: 300
+  val_campaigns: 36
+  selection_maps: [336, 395]     # reserved: not in use for training or validation
+  confirmation_maps: [400, 499]  # reserved: in use one time, later
+  # Kill rules and pass rule of the 2-hour seed runs (DRAFT; DEVIATIONS.md, "Planner, version 5").
+  rule_norm_update: 20
+  rule_norm_min: 0.001
+  rule_ev_update: 40
+  rule_ev_min: 0.3
+  rule_margin_percent: 1.0

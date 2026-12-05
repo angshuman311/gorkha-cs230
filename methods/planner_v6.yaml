@@ -1,0 +1,107 @@
+# Method file of the learned survey planner, version 6 (src/planner_v6.py). Build step 7, change C1.
+# Source: results/world_build/plan_step7_planner.md, section 2.8, with the corrections for E31 at its end.
+# The file planner_v5.yaml stays for the old checkpoints and the frozen code of step 0. It does not change.
+# The loader is src/world.py: world.method("planner_v6"). One run can replace a value with `--set key=value`.
+#
+# FINAL VALUES:
+#   priors.stay_bias = 0.75 and standard_behaviours.min_saving_hours = 3.0: the values of step 6
+#     (results/world_build/step6/selected_values.json, md5 9189f79e624cb0bd3a78de909f150616, DEVIATIONS.md E31g),
+#     copied by tools/apply_step6_values.py on 11 October 2026. Test P1 with STEP6_SELECTED and test P11 pass.
+#   priors.transport_sharpness = 2.0: the command `tune` of change C8 (test P8) on the tables of step 3
+#     (data/processed/cost_tables_v2, the main world worlds/nepal_2015.yaml, the 36 validation campaigns, update 0,
+#     arm Full), 11 October 2026 on the GPU pod. 2: sampled S +2.95% against the greedy S, part 4 entropy 0.587 nats.
+#     4: +2.53%, 0.156 nats. 8: +2.01%, 0.005 nats (condition 2 not met). The rule selects the lowest value that meets
+#     the two conditions: 2.0. (The tune on the stand-in tables also selected 2.0.)
+#   input_scales.helicopter_hours = 15.0 and training.helicopter_hours_range = [7.5, 30.0]: D8 is final at
+#     15 helicopter hours (step 4, DEVIATIONS.md E31f: median demand 44.1 h; training range half to double).
+format: gorkha-method/1
+name: planner_v6
+kind: learned_planner
+# transport: learned (arm Full) | flight_or_ground (arm V1) | standard (arm V0). Section 2.6 of the plan.
+learned_parts: {stay_or_move: learned, group: learned, unit: learned, transport: learned}
+map_model: {kind: tnp_full, checkpoint: data/processed/tnp_full_v2.pt}
+network: {d_model: 128, layers: 3, heads: 4, feed_forward: 256, ward_dim: 64, static_dim: 48, critic_layers: 2,
+          flight_dim: 64}
+# flight_bias of version 5 is removed: the pairs (municipality, transport) do not exist.
+priors: {value_weight: 1.0, trip_weight: 1.5, rival_weight: 1.0, committed_weight: 1.0,
+         stay_weight: 1.0, stay_bias: 0.75, pointer_weight: 1.0, std_weight: 1.0, depth_set: [1, 2, 4],
+         trip_with_survey: true, move_sharpness: 8.0, stay_sharpness: 8.0, pointer_sharpness: 8.0,
+         transport_sharpness: 2.0}
+switches: {diagnostic_hq_start: false}
+# The flight threshold of H-S1 for the planner (open point O3). Step 6 tunes it.
+standard_behaviours: {min_saving_hours: 3.0}
+# The scales of the planner inputs. Each value is a float. The text `from_world` means: the value comes from the world
+# at the start of a run, and a new checkpoint stores the number. The names 1 to 33 are the names of planner_v5.yaml.
+input_scales:
+  xy_km: 50.0
+  survey_hours: 10.0
+  log_houses: 8.0
+  log_score_weight: 8.0
+  group_log_houses: 10.0
+  group_units: 20.0
+  team_free_cap_hours: 50.0
+  survey_done_cap_hours: 50.0
+  trip_cap_hours: 200.0
+  group_rival_cap_hours: 400.0
+  house_scale: 50.0
+  stay_comp_cap: 10.0
+  log_hours_offset: 0.5
+  log_hours: 3.0
+  flight_hours: 5.0
+  value_houses: 50.0
+  log_value: 5.0
+  rate: 10.0
+  log_rate: 3.0
+  survey_done: 10.0
+  group_flight_hours: 5.0
+  group_rival_input_cap_hours: 200.0
+  group_open_units: 10.0
+  group_claimed_units: 5.0
+  group_survey_hours: 50.0
+  group_own_houses: 50.0
+  log_group_own: 5.0
+  group_rate: 10.0
+  log_group_rate: 3.0
+  team_free: 10.0
+  helicopter_hours: 15.0               # D8 (final, step 4, E31f), open point O7
+  charge_units: from_world             # the number of groups (110 in Nepal), open point O7
+  claimed_units: 100.0
+  remaining_error: 300000.0
+  stay_comp: 5.0
+  best_other_rate: 10.0
+  log_best_other_rate: 3.0
+  pointer_log_hours: 3.0
+  pointer_rate: 10.0
+  log_pointer_rate: 3.0
+  pointer_value: 50.0
+  log_pointer_value: 5.0
+  critic_start: 100000.0
+  critic_error: 100000.0
+  critic_unit_error: 50.0
+  log_critic_unit_error: 5.0
+  # New names of version 6 (plan, section 2.8).
+  heli_free_cap_hours: 50.0            # H3
+  heli_free_hours: 10.0                # H3
+  boarding_cap_hours: 50.0             # H7
+  boarding_hours: 10.0                 # H7
+  flight_wait_cap_hours: 50.0          # Q2, Q6, F2, W21, M28, P6
+  flight_wait_hours: 10.0              # Q2, Q6, F2, W21, M28, P6
+  saving_cap_hours: 50.0               # F4
+  saving_hours: 10.0                   # F4
+  log_isolation_weight: 2.0            # W19, M22
+  belief_spread_cap_hours: 50.0        # W22, M33 (the road belief of E31)
+  belief_spread_hours: 10.0            # W22, M33
+  deadline_cap_hours: 200.0            # M29, M30 (study 2)
+  deadline_hours: 50.0                 # M29, M30
+  deadline_slack_hours: 10.0           # M29, M30
+  team_hours: from_world
+  teams: from_world
+  units: from_world
+  xy_centre_km: from_world
+training: {instances: 24, siblings: 2, helicopter_hours_range: [7.5, 30.0], gae_lambda: 0.95, bucket_hours: 50.0,
+           clip: 0.2, epochs: 4, minibatch: 512, learning_rate: 0.0003, learning_rate_end: 0.00003, entropy: 0.01,
+           entropy_end: 0.001, grad_clip: 0.5, kl_stop: 0.02, return_scale: 10000.0, critic_base: 0.5,
+           critic_lr_factor: 3.0, critic_target: monte_carlo, schedule_by: updates, updates: 400}
+validation: {validate_every: 20, val_first_map: 300, val_campaigns: 36, selection_maps: [336, 395], confirmation_maps: [400, 499],
+             helicopter_hours: from_world}
+rules: {rule_norm_update: 20, rule_norm_min: 0.001, rule_ev_update: 40, rule_ev_min: 0.3, rule_margin_percent: 1.0}

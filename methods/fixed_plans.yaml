@@ -1,0 +1,38 @@
+# Method file of the four fixed plans with the G-DIF map (src/multi.py, src/gdif.py, src/kriging.py). Build step 1.
+# Each value is the value of 10 October 2026. The loader is src/world.py: world.method("fixed_plans").
+# Step 5: the plans use the standard behaviours H-S1 to H-S5. min_saving_hours below is the threshold of H-S1 (tuned in step 6).
+format: gorkha-method/1
+name: fixed_plans
+kind: fixed_plan
+learned_parts: {stay_or_move: standard, group: standard, unit: standard, transport: standard}     # step 5, S5-10
+plans: ["Kriging + Random", "Kriging + Min total variance", "Kriging + Max variance", "Kriging + Nearby clusters"]
+map_model:
+  kind: gdif
+  min_surveys_for_trend: 8
+  max_vif: 5
+  min_surveys_for_variogram: 10
+  max_neighbours: 20
+  cover_min: 0.5            # gdif.py line 41
+  variogram_lags: 6         # gdif.py line 93
+  inputs_inside: [forecast_f, dpm, mmi, elevation]      # gdif.py lines 42 to 47
+  inputs_outside: [forecast_f, mmi, elevation]
+  prior_file: data/processed/kriging_prior.npy
+  prior_maps_file: data/processed/synthetic_val.npy     # kriging.py line 37: read only when prior_file does not exist
+# A trip uses a flight only if it saves this many budget hours or more. One value for each plan (appendix A of the plan
+# of step 1, key path standard_behaviours.min_saving_hours of correction S1-3). The old flight rule of the reference world
+# reads the world key standard_behaviours.min_saving_hours, not this block.
+standard_behaviours:
+  min_saving_hours:
+    "Kriging + Random": 6.0          # step 6, selected on the 36 validation campaigns
+    "Kriging + Min total variance": 3.0          # step 6, selected on the 36 validation campaigns
+    "Kriging + Max variance": 6.0          # step 6, selected on the 36 validation campaigns
+    "Kriging + Nearby clusters": 6.0          # step 6, selected on the 36 validation campaigns
+  # The booking limit of a new job (step 5 change S5-7; DEVIATIONS.md E31f, result C1 of the step 4 replay): a new job
+  # exists only if its boarding starts at most this many hours after the decision. The value is the smallest of 6 h and
+  # 10 h at which each ward of Chumanubri has its landing row within the limit (measure 15 of step 4). A planner has
+  # no limit (E30c C7).
+  max_hours_to_boarding:
+    "Kriging + Random": 6.0
+    "Kriging + Min total variance": 6.0
+    "Kriging + Max variance": 6.0
+    "Kriging + Nearby clusters": 6.0

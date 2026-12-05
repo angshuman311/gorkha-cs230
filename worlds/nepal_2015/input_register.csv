@@ -1,0 +1,18 @@
+name,kind,count,state_date,availability_date,source,label
+"Shaking, first earthquake",map_input,8,25 April 2015,File version of 3 June 2020,"ShakeMap us20002926 (USGS). Stand-in for the ShakeMap version of May 2015. Assumption: the two versions agree at ward level. The baseline map reads one of the 8 (MMI)",stand-in
+"Shaking, second earthquake",map_input,5,12 May 2015,File version of 3 June 2020,"ShakeMap us20002ejl (USGS). Stand-in for the ShakeMap version of May 2015. That the data of 12 May were available on 16 May is an assumption",stand-in
+Landsat image,map_input,32,1 October 2014 to 24 April 2015,Not verified,"Landsat 8, collection 2, level 2 (Planetary Computer). config.yaml lines 142 and 143",before hour 0
+Terrain,map_input,2,"Elevation model cop-dem-glo-30, date not verified",Not verified,config.yaml line 79. Label: date not verified,before hour 0
+Ward size and position,map_input,4,Units of 2017. House count of the census from January 2016,2016 and 2017,"Stand-in: the units of 2017 and the house counts of the 2016 census stand for the units and the house lists of 2015. Assumption",stand-in
+Damage Proxy Map,map_input,2,Not verified,Not verified,"NASA ARIA, ALOS-2. Open the source, then label. The two map methods read it",not verified
+Engineering forecast,map_input,1,Building mix of the census from January 2016,2016,"Stand-in. The two map methods read it, thus the baseline also uses the building mix of the 2016 census",stand-in
+Buildings,map_input,30,House census from January 2016,2016,"Stand-in for a building register from before the event. That such a register exists for each ward is an assumption (row E1)",stand-in
+Landslides,map_input,1,Images from 26 April to 15 June 2015,Release of 4 April 2017,Landslide inventory (data release of 4 April 2017). Later data. State as a limit,later data
+"Unit table (945 wards, 110 municipalities)",world_quantity,,Local structure of 2017. The dates of the unit names are not verified,2017,Stand-in for the VDCs and wards of 2015. The survey unit itself is a unit of 2017,stand-in
+"House count of a ward, survey hours, the two score weights",world_quantity,,House census from January 2016,2016,Stand-in for the house lists of 2015. Each method uses them,stand-in
+Class mix of the simulated maps and of the forecast,world_quantity,,House census from January 2016,2016,Stand-in,stand-in
+Network and landing places,world_quantity,,OpenStreetMap extract of 1 January 2016,1 January 2016,Stand-in for the network of May 2015,stand-in
+Landslide polygons of the road damage,world_quantity,,Images to 15 June 2015,Release of 4 April 2017,"Later data, in place of the road reports and images of May 2015. A road state holds some landslides that occurred after hour 0",later data
+Observed road state,world_quantity,,28 April 2015,"Source NGA, not verified","Before hour 0 and before the last event. It does not hold the damage of 12 May. A test state only, not the state of 16 May",before hour 0
+Truth of the real test,world_quantity,,"House census of 2016, after the two earthquakes",2016,Truth. Assumption: a survey after 12 May sees this state,truth
+Generator of the simulated maps,world_quantity,,First earthquake. The second earthquake enters as a random effect,Not applicable,Simulated,simulated

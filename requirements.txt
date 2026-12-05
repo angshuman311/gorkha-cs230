@@ -1,0 +1,14 @@
+torch
+numpy
+pandas
+pyarrow
+scipy
+scikit-learn
+geopandas
+shapely
+pyproj
+pyogrio
+pykrige
+igraph
+joblib
+pyyaml

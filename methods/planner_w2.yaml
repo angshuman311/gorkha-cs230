@@ -1,0 +1,63 @@
+# Method file of the trained planner of the second world (src/world2_planner.py). Decisions F2, F3 and F4.
+# The loader is world2_planner.load_method(). It reads this file with yaml.safe_load. It is not a file for world.method().
+# The network sizes, the priors and the old input scales are those of methods/planner_v6.yaml (key base_method).
+format: gorkha-method-w2/1
+name: planner_w2
+kind: learned_planner_w2
+base_method: planner_v6
+# The tuned rule gives the base of each logit. One file of constants for each team count (src/world2_tune.py --world full).
+# if_absent. "stop" stops the run. "start" uses the start value of the tuning (tests and smoke runs only).
+tuned_rule: {folder: results/world2, teams: [11, 5], if_absent: stop}
+# The office decision. logit = sharpness x (+1 if the tuned rule goes to the office, -1 if not) + learned correction.
+# With the sharpness 3.0 the sampled policy follows the tuned rule with the probability 0.953 at each office decision.
+office: {sharpness: 3.0, hidden: 128}
+# The scales of the new inputs (decision F3). Each value is a float.
+input_scales:
+  report_age_hours: 100.0          # W2 3. Hours from the phone report to the last mark
+  unsafe_logit: 2.0                # W2 7. Logit of the surveyed unsafe share minus the logit of the known estimate
+  unsafe_logit_cap: 3.0            # W2 7. Limit of the scaled difference
+  office_cap_hours: 200.0          # W2 9, T2 5, O 1. Limit of the ground hours to the nearest office
+  carry_count: 5.0                 # T2 2, O 2
+  carry_houses: 500.0              # T2 3, O 3
+  log_carry_houses: 3.0            # T2 3, O 3
+  carry_age_cap_hours: 100.0       # T2 4, O 4
+  carry_age_hours: 50.0            # T2 4, O 4
+  clock_hours: 280.0               # G2 1 to 3
+  mark_hours: 10.0                 # G2 4
+  weight: 3.0                      # G2 5 and 6. The largest value of a and k
+  teams: 11.0                      # G2 7
+  unsafe_ratio_cap: 5.0            # G2 8
+  handin_gap_cap_hours: 100.0      # O 5
+  handin_gap_hours: 50.0           # O 5
+  way_cap_hours: 50.0              # O 6
+  way_hours: 10.0                  # O 6
+  deadline_hours: 130.0            # O 12
+  # Surprise world (classes World4 and Policy3). Each new input has a start weight of zero.
+  mode_gap_hours: 10.0             # MO 3. Hours of a mode above the hours of the best mode
+  mode_gap_cap: 5.0                # MO 3. Limit of the scaled value
+  risk_sum: 5.0                    # MO 6, W3. Sum of the block chance of the sections on a route that no team saw
+  risk_count: 10.0                 # MO 7. Count of those sections
+  belief_changes: 20.0             # G3 2. Count of changes of the believed road state
+  belief_changes_cap: 5.0          # G3 2. Limit of the scaled value
+# Option --inputs2 of the training (classes Policy4 and Encoder4). Only the option reads this block.
+input_scales2:
+  slack_hours: 50.0                # Hours of one unit of a slack value (deadline minus hand-in hour)
+  load_value: 500.0                # Value of the carried results of a team, in equivalent houses
+  log_load_value: 3.0              # Divisor of the log of the load value
+  office_hours: 10.0               # O2 12. Hours to the nearest office
+  clock_hours: 280.0               # Divisor of a stored hand-in hour
+# The mode decision of the surprise world (rules R25 and R26). One logit for each of the 3 mode slots.
+# logit = sharpness x (1 if the slot is the mode of the tuned rule, else 0) + learned correction.
+# With the sharpness 6.0 the sampled policy takes the mode of the tuned rule with the probability 0.995 (3 permitted slots)
+# or 0.998 (2 slots). The final plan had 4.0 (0.965). Test T26 raised it. Measured on 6 validation campaigns with 11 teams,
+# sampled untrained policy against the greedy one. 4.0 gives +10.5 percent, 6.0 gives +4.3 percent (limit 5 percent).
+mode: {sharpness: 6.0, hidden: 128}
+# Surprise world. The tuned rule files, the campaign settings and the sampler of the training (rules R9, R27, R67, R68).
+# report_accuracy is a setting of the campaign factory only. No planner input and no share message holds it.
+surprise: {tuned_folder: results/world2s, teams: [11, 5], report_accuracy: 0.8, sampler: half,
+           wait_hours: [5.0, 10.0], quoted_wait: 7.5, offices: file, instances: 96, siblings: 2,
+           val_report_draw: 0, test_report_draw: 0}
+# Training (decision F4). PPO values are those of the block training of methods/planner_v6.yaml, with these changes.
+training: {instances: 96, siblings: 2, sampler: main, five_team_share: 0.25, helicopter_hours: 15.0,
+           train_road_states: [0, 89], val_first_map: 300, val_campaigns: 36, val_road_states: [90, 95],
+           validate_every: 20}

@@ -1,0 +1,170 @@
+# The third campaign world of GORKHA (docs/world3_rules.md), 25 November 2026.
+# This file is a copy of worlds/nepal_2015_v2.yaml with the changes of the third world. The changes are these.
+#   1. One helicopter (rule H1). The second aircraft row is removed.
+#   2. aircraft.helicopter_hours is 50 (rule H1, plan choice A10).
+#   3. No fuel rule (rule H7). tank_hours is 1000 and reserve_hours is 0, so no job needs a fuel stop.
+#      The fuel places and aircraft.refuel_hours stay, because the loader of src/heli.py needs them.
+#   4. shared_flights is false (rule H2). hold_at_booking is false (rule H7, no reserve of flight hours).
+#      faster_flights_only stays true (rule H7). The process also sets fleet.hold_out to false (src/world3_setup.py).
+#   5. road_damage.folder is data/processed/cost_tables_w3. The third world has no table of hours for each road
+#      state (plan D3). The folder holds points.parquet, and one small marker file for each road state, because
+#      the loader of src/world.py counts the files. The command "src/world3_setup.py folder" makes the folder.
+#      A marker file has the shape (1, 1). Each reader of a real table stops on it.
+#   6. A ward and a landing row can lose each ground way (rule T9). The two limits permit each count.
+#   7. The survey time is a rule of the process (rule S4, plan choice A5). src/world3_setup.py sets it after the
+#      load. The block survey stays that of the second world, so check 11 of src/world.py passes on the stored file.
+# Each other value is the value of worlds/nepal_2015_v2.yaml. The sources of those values are in worlds/nepal_2015.yaml.
+# The block walk gives the speed on a trail. Blocks close roads and trails (rule T1). The code of the road state
+# is src/world3_roads.py. It reads the curve "local", row destroyed (rule T2).
+format: gorkha-world/2
+name: nepal_2015_v3
+note: "The third campaign world (docs/world3_rules.md). Sample surveys, blocks on roads and trails, one helicopter, 280 hours."
+
+area:
+  crs: "EPSG:32645"
+  units_file: data/processed/wards.gpkg
+  unit_id: ward_id
+  group_id: vdcmun_id
+  group_name: vdcmun_name
+  region: district
+  houses: n
+  inputs_file: data/processed/features.parquet
+  input_prefixes: [z_, img_]
+  point_columns: [point_x, point_y]
+  input_groups_file: data/processed/input_groups.csv
+  input_register_file: worlds/nepal_2015/input_register.csv
+  build_config: config.yaml
+
+maps:
+  train: data/processed/synthetic2_train.npy
+  validation: data/processed/synthetic2_val.npy
+  truth: data/processed/labels_test.parquet   # no code of the third world opens this file
+
+network:
+  edges_file: data/processed/network_region_v2_edges.parquet
+  nodes_file: data/processed/network_region_v2_nodes.parquet
+  class_table: worlds/nepal_2015/road_classes_main.csv     # D5. 30, 20 and 10 km/h
+  added_edges_file: worlds/nepal_2015/road_repair_survey.csv   # E31 J9 and E31c G1. The 69 accepted joins of the road gap
+                                    # study (Survey Department roads of 1992/96). The build adds them as vehicle edges.
+                                    # The sources are in worlds/nepal_2015.yaml
+  region_margin_km: 10
+
+walk:
+  max_kmh: 6
+  slope_factor: 3.5
+  offset: 0.05
+  max_grade: 0.6
+  min_grade_length_m: 30.0
+  access_kmh: 4
+  link_kmh: 4
+  detour_factor: 1.3
+  join_gap_m: 1000
+  trail_time_factor: 1.84           # E31 J1 (replaces 1.5 of E30a). The source and the tests are in worlds/nepal_2015.yaml
+  long_link_rule: keep_if_needed    # E30a. Keep a straight link above 1 km only if a ward needs it
+
+road_damage:
+  folder: data/processed/cost_tables_w3     # change 5. points.parquet, the marker files and the files of the build
+  file_pattern: "{kind}_{number:03d}.npy"   # a marker file of the shape (1, 1). The third world has no table for each state
+  states: {train: 96, test: 30}             # plan choice A11
+  split:
+    training: {kind: train, first: 0, last: 89}
+    validation: {kind: train, first: 90, last: 95}
+    test: {kind: test, first: 0, last: 29}
+  risk_in_clock: false
+  route_weight: hours
+  max_units_without_ground_path: 945        # change 6 (rule T9). Each of the 945 wards can lose each ground way
+  max_landing_rows_without_ground_path: 137 # change 6. Each of the 137 points that are not wards
+  generator:
+    hazard_file: data/raw/landslides/Full20170209.shp
+    seed_words: {train: 0, test: 1}         # plan choice A11
+    volume_a: 0.25703957827688634
+    volume_g: 1.36
+    curves_file: worlds/nepal_2015/damage_curves.csv   # the third world reads the curve "local", row destroyed (rule T2)
+    near_m: 100
+    near_factor: 1.0
+    crossed_none_factor: 1.0
+    limited_cost_factor: 3.0                # not used in the third world. Limited counts as passable (rule T2)
+    serious_cost_factor: 4.0                # not used in the third world. Serious counts as passable (rule T2)
+    destroyed_foot_factor: 8.0              # not used in the third world. No team crosses a blocked section (rule T2)
+    extreme_volume_m3: 100000
+    extreme_blocks_trails: false
+    damage_on_section: true
+    extreme_blocks_roads: false
+    draw: landslide                         # one random number for each landslide
+  closure:
+    enabled: false                          # no clearing. A block stays for the campaign (rule T1)
+  observed:
+    impassable_file: data/raw/hdx_roads/impassable/Impassable_Roads_Nepal_April_28th_2015.shp
+    match_m: 40.0
+    min_share: 0.2
+
+access_rules: []                            # no access rule. The blocks on trails come from the road state (rule T1)
+
+places:
+  file: worlds/nepal_2015/places_main.csv
+  landing_source: {file: data/processed/landing_places.parquet, types: [helipad, heliport, aerodrome]}
+  use_rows_outside_main_world: false
+
+teams:
+  count: 11                         # rule C2. The campaign factory also makes campaigns with 5 teams
+  start_sets:
+    - {label: "all at the team start", places: [team_start]}
+    - label: "one at each headquarters"
+      places: [gorkha_bazar, dhading_besi, bidur, dhunche, chautara, charikot, manthali, okhaldhunga, hetauda, sindhulimadhi, dhulikhel]
+  main_start: "all at the team start"
+  persons: 2
+
+clock:
+  budget_hours: 280                 # rule C1. The campaign ends at hour 280. The deadlines are in src/world3_setup.py
+  work_hours_per_day: 10
+  start_date: "2015-05-16"
+
+survey:                             # change 7. These rates are not the survey time of the third world.
+  hours_per_house: 0.001935483870967742       # They stay for check 11 of src/world.py (data/processed/survey_hours.npy).
+  hours_per_root_area: 0.00039598255710504647 # src/world3_setup.py sets the hours of rule S4:
+  min_hours: 1.0                              # 20 buildings x 20 minutes + 0.8 hours x sqrt(area in km2)
+  max_hours: 12.0
+  heavy_grades: [4, 5]
+
+aircraft:
+  rows:                             # change 1 and change 3. One helicopter, 230 km/h, 0.5 hours on the ground at each landing
+    - {name: helicopter_1, start_place: kathmandu_airport, speed_kmh: 230.0, start_hour: 0.0, tank_hours: 1000.0, reserve_hours: 0.0, seats: 4, ground_hours: 0.5}
+  helicopter_hours: 50.0            # change 2 (rule H1). Each campaign has 50 flight hours, in the training too (A10)
+  refuel_hours: 0.5                 # not used. No job has a fuel stop with a tank of 1000 hours
+
+standard_behaviours:
+  faster_flights_only: true         # rule H7. A flight is offered only if it is faster than the ground way
+  equal_hours_tolerance: 0.01
+  shared_flights: false             # change 4 (rule H2). A flight carries one team
+  second_landing_row: true          # S5-8, as in the second world
+  hold_at_booking: false            # change 4 (rule H7). No reserve of flight hours for a flight out of a cut-off area
+  deadline_slack_hours: 16.5        # as in the second world. No code of the third world reads it
+
+score:
+  under_factor: 2.0
+  report_factors: [1.0, 1.5, 2.0, 3.0, 5.0]
+  community_share: 0.5
+  unknown_share: 0.1
+  unseen_mode: isolation_power
+  unseen_seen_share: 0.2
+  isolation_exponent: 0.75
+  isolation_floor_hours: 1.0
+  no_ground_path_access_hours: 50.0   # E30c C1 (step 5 S5-1). The remoteness weight reads the table with no damage (A12)
+
+report:
+  sets:
+    - {name: chumanubri, groups: [3605]}
+    - {name: dharche, groups: [3606]}
+  route_map_region: Sindhupalchok
+
+machine:
+  memory_limit_gb: null
+  batch_campaigns: 48
+
+check_trips:                        # step 3 plan, section 6.7. No pass limit (area A06)
+  - {name: "team start to Kathmandu airport", from: team_start, to: kathmandu_airport, reference: "4.1 km in a straight line, no known time"}
+  - {name: "Kathmandu airport to team start", from: kathmandu_airport, to: team_start, reference: "4.1 km in a straight line, no known time"}
+  - {name: "team start to Soti Khola", from: team_start, to: [84.8546582, 28.1353447], reference: "126 km in 6 to 8 hours [KK1], area file A06"}
+  - {name: "team start to the headquarters of Rasuwa (Dhunche)", from: team_start, to: dhunche, reference: "no known time"}
+  - {name: "team start to the headquarters of Gorkha", from: team_start, to: gorkha_bazar, reference: "no known time"}
+  - {name: "team start to the headquarters of Dolakha (Charikot)", from: team_start, to: charikot, reference: "no known time"}
