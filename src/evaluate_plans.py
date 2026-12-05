@@ -49,14 +49,14 @@ import campaign as SIM  # noqa: E402
 
 P, multi, world = SIM.start(threads=ARGS.threads)
 M = E.deep_imports()
-R3, WP = M["R3"], M["WP"]
+GR, WP = M["GR"], M["WP"]
 ST.check_process(world)
 P.CAMPAIGN_SET["name"] = "test"
 PAIRS = E.campaign_pairs(M, P, "test", ARGS.campaigns)
 PW = WP.make_world(world, None)
 
 
-class SigmaWorld(R3.RuleWorld):
+class SigmaWorld(GR.RuleWorld):
     """The pure rule world, which also keeps the TNP standard deviation of each ward in full["sigma"]."""
 
     def _observe(self, env, mean, std, rev, units_rev):
@@ -112,7 +112,7 @@ def main() -> int:
         for k, teams in enumerate(TEAMS):
             wobj = SigmaWorld(PW.thetas[teams], like=world)
             assert wobj.pure, "the plans run in the world of the pure greedy rule"
-            pol = R3.PureRule() if plan == "pure" else Plan(plan, ARGS.seed + 1000 * k)
+            pol = GR.PureRule() if plan == "pure" else Plan(plan, ARGS.seed + 1000 * k)
             tr = []
             rows = E.run_arm(M, world, wobj, pol, "test", PAIRS, teams, ARGS.batch, label=f"{plan:7s}", traces=tr)
             E.save_traces(OUTD / f"trace_{plan}_{teams}.npz", world, tr)
