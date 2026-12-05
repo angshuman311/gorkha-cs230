@@ -376,15 +376,7 @@ class _Graph:
 
 
 class Router:
-    """The fixed arrays of travel_tables_base.npz and the graph forms.
-
-    Fields. P points, E end nodes, S sections, KP = P + E key places, CP = 2P + E car places.
-    WALK, FW0 (KP, KP) float64, FWW0 float32, FW_k (KP, P). DRVE (CP, E), KIN (CP, P), KIN_k (CP, P),
-    WB (KP, CP) float32. rp_node, rp_in, rp_out (2, P). car_node (CP,).
-    sec_a, sec_b (S,) end node index 0 to E - 1 of each section. sec_drive, sec_walk (S, 2), column 0 is the
-    direction a to b. q (S,) block chance. end_sections, a list with the sections at each end node.
-    end_point (E,) the point with the lowest walk hours from each end node.
-    """
+    """The fixed arrays of travel_tables_base.npz and the graph forms."""
 
     def __init__(self, folder=None):
         folder = Path(folder) if folder else default_folder()
@@ -450,11 +442,7 @@ class Router:
                                     ("v", np.full(E, V1), e1, None)])
 
     def start_row(self, table: np.ndarray, place: int) -> np.ndarray:
-        """The hours of the start edges of a place. A place after the rows of the table is an end node.
-
-        start_car has 2P rows and the place is a car place. start_walk has P rows and the place is a key place.
-        An end node has one start edge, to itself.
-        """
+        """The hours of the start edges of a place. A place after the rows of the table is an end node."""
         rows = len(table)
         if place < rows:
             return table[place]
@@ -466,9 +454,6 @@ class Router:
         """The key place of a car place. -1 for a road point, which is not a key place."""
         return self.P + int(car) - 2 * self.P if car >= 2 * self.P else -1
 
-    def car_of_end(self, place: int) -> int:
-        """The car place of a key place that is an end node. -1 for a point."""
-        return 2 * self.P + int(place) - self.P if place >= self.P else -1
 
 
 # =====================================================================================================
@@ -476,12 +461,7 @@ class Router:
 # =====================================================================================================
 
 class Belief:
-    """The believed state of each section of one campaign, and the travel hours under it.
-
-    Fields. bits (S,) bool, true if the section is believed blocked. observed (S,) bool. version rises when a
-    believed bit changes. seen rises when a section is observed for the first time.
-    A result of car_rows, foot_rows, k_row or to_office is a cached array. Do not write to it.
-    """
+    """The believed state of each section of one campaign, and the travel hours under it."""
 
     def __init__(self, router: Router, report_bits, quoted_wait: float = QUOTED_WAIT):
         r = self.router = router
@@ -572,11 +552,7 @@ class Belief:
         return hours, gate
 
     def car_rows(self, car: int) -> dict:
-        """Expected hours from a car place to each point. The walk of the team to its car is not inside.
-
-        Returns K, XW, XC (P,) float64 with inf for no route, hours (3, P), risk (3, P) the sum of the block
-        chance of the unobserved sections that the route drives, count (3, P) their count, and tree for route().
-        """
+        """Expected hours from a car place to each point. The walk of the team to its car is not inside."""
         self._fresh()
         car = int(car)
         r = self.router
@@ -600,11 +576,7 @@ class Belief:
         return dict(hit, risk=risk, count=count)
 
     def foot_rows(self, place: int) -> dict:
-        """Expected hours from the key place of a team on foot to each point.
-
-        Returns W, C (P,) float64, hours (2, P), risk (2, P), count (2, P) and tree. C holds the quoted wait.
-        C is walk to the road node that gives the lowest hours, wait, drive on car roads, park, walk in.
-        """
+        """Expected hours from the key place of a team on foot to each point."""
         self._fresh()
         place = int(place)
         hit = self._foot.get(place)
@@ -675,17 +647,9 @@ class Belief:
             self._k[car] = hit
         return hit
 
-    def w_row(self, place: int) -> np.ndarray:
-        """Walk hours from a key place to each point (P,). No road state changes it."""
-        return self.router.WALK[int(place), :self.router.P]
 
     def to_office_modes(self, office_points) -> dict:
-        """Expected hours from each point to its nearest office, for each mode.
-
-        Returns K, W, C (P,) and office_K, office_W, office_C (P,), the point index of that office.
-        K is for a team at the point with its car at road point A or M of the point (walk to the car, drive,
-        park, walk in, the lower of the two road points). K is 0 at an office. W and C are for a team on foot.
-        """
+        """Expected hours from each point to its nearest office, for each mode."""
         self._fresh()
         off = np.asarray(office_points, dtype="int64")
         key = off.tobytes()
@@ -736,40 +700,15 @@ class Belief:
         return hit
 
     def to_office(self, office_points) -> tuple:
-        """(hours from each point with the car at its road point, hours from each point on foot) to the nearest office.
-
-        The first array is mode K. The second array is the lower value of mode W and mode C.
-        """
+        """(hours from each point with the car at its road point, hours from each point on foot) to the nearest
+        office."""
         m = self.to_office_modes(office_points)
         return m["K"], np.minimum(m["W"], m["C"])
 
     # ---- routes ----
 
     def route(self, tree: dict, mode: str, target: int, back=None, car: int = -1):
-        """The ordered steps of the route of one mode from the place of the tree to the point `target`.
-
-        tree comes from car_rows (modes K, XW, XC, start at the car place) or foot_rows (modes W, C, start at
-        the key place of the team).
-        back    Only for a tree of car_rows. (key place of the team, walk hours to the car). The route then
-                starts with one walk step from that key place to the car, and each hour moves by these hours.
-                With no back, the route starts at the car.
-        car     The car place of the team at the start, -1 for no car. A tree of car_rows knows its car place.
-                For a tree of foot_rows, this is the parked car, which stays where it is (W) or is given up
-                when the new car arrives (C).
-        Returns None if the mode has no route. Else a dict with these keys.
-            mode, start (key place, -1 for a road point), target (point), hours (expected hours, with back).
-            kind (n,) int8. 0 hop (drive on car roads, no section), 1 walk, 2 drive a section, 3 cross a
-                            section on foot, 4 wait for a car.
-            frm, node (n,) int32. The key place at the start and at the end of each step. -1 is a road place
-                            that is not a key place (a road point, or the wait place of a direct edge of mode C).
-            sec (n,) int32 the section of a drive or cross step, else -1. dir (n,) int8, 0 for a to b.
-            car (n,) bool. True if the team is at its car at the end of the step.
-            park (n,) int32. The car place of the car of the team at the end of each step. -1 no car. -2 the
-                            car is with the team at a road place that is not a car place (after a wait of C).
-            t (n,) float64. Expected hours from the start at the end of each step. A wait step has the quoted wait.
-        A K, XC or C route ends with a hop to a road point of the target (node -1) and a walk step to the target.
-        A drive part never has an end node inside a hop on a path of equal hours.
-        """
+        """The ordered steps of the route of one mode from the place of the tree to the point `target`."""
         if tree["version"] != self.version:
             raise ValueError("the tree belongs to an older believed state")
         r = self.router

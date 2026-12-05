@@ -109,16 +109,7 @@ def counts_of(env, out: dict) -> dict:
 @torch.no_grad()
 def rollout(world, env, policy, info, greedy: bool, keep: bool = False, weights=(ST.A, ST.B, ST.K_UNSAFE)) -> dict:
     """Run the campaigns of `env` to the end with the policy, through campaign_loop.run. Then compute the score
-    and the reward of each decision.
-
-    world    A policy_net.PlannerWorld, or a greedy.RuleWorld with the policy of the rule.
-    info     The surveys.Info of the campaigns. The score and the critic read the truth from it. The loop
-             and the policy read only its view. The true map of the campaign object (env.y) is not read.
-    keep     Store each decision for the training (key store). The stored reward of a decision is the reward
-             of the survey that it booked, divided by return_scale.
-    Keys of the result. env, score (the dictionary of score.score), S, S0, reward (B, N), loop (the
-    result of campaign_loop.run without the store of estimates), decisions, seconds_rewards, reward_decisions
-    (one array for each campaign). With keep, store and y."""
+    and the reward of each decision."""
     a, b, k = weights
     if hasattr(world, "set_weights"):
         world.set_weights(a, b, k)
@@ -210,10 +201,10 @@ class CriticEncoderW3(P.Encoder):
 
 class CriticW3(nn.Module):
     """Value of a state. The expected sum of the rewards of the present and the later decisions, divided by
-    return_scale. A network of its own. It reads the inputs of the policy and the simulated truth. For each ward
-    the true damage and the value of its part of the score if no survey of it ends. For the campaign the sum of
-    these values over the wards with no ended survey and over the wards with no claim. The policy does not read
-    these inputs. The critic reads no true road state and no report accuracy."""
+    return_scale. A network of its own. It reads the inputs of the policy and the simulated truth. For each
+    ward the true damage and the value of its part of the score if no survey of it ends. For the campaign the
+    sum of these values over the wards with no ended survey and over the wards with no claim. The policy does
+    not read these inputs. The critic reads no true road state and no report accuracy."""
 
     def __init__(self):
         super().__init__()
@@ -240,10 +231,7 @@ class CriticW3(nn.Module):
 # ---------------------------------------------------------------------------
 
 def schedule(update: int, updates: int, sv: dict) -> tuple:
-    """Learning rate and entropy bonus of one update (updates count from 1).
-
-    A linear warm-up over the first sv["warmup"] updates, then a cosine decay from sv["lr"] to sv["lr_end"]
-    over the full count of updates. The entropy bonus goes in a line from sv["entropy"] to sv["entropy_end"]."""
+    """Learning rate and entropy bonus of one update (updates count from 1)."""
     f = min(max(float(update) / max(int(updates), 1), 0.0), 1.0)
     lr = sv["lr_end"] + 0.5 * (sv["lr"] - sv["lr_end"]) * (1.0 + math.cos(math.pi * f))
     warm = int(sv["warmup"])
@@ -253,12 +241,7 @@ def schedule(update: int, updates: int, sv: dict) -> tuple:
 
 
 def schedule_at(update: int, segments: list, sv: dict) -> tuple:
-    """Learning rate and entropy bonus of one update of a run with segments (option --extend).
-
-    Segment 1 is the schedule of schedule() over its updates. A later segment has the same warm-up length and the
-    same decay form over its own updates. Its warm-up starts from the end value sv["lr_end"] of the last segment
-    (not from 0) and goes in a line to the cosine value. The entropy bonus goes again in a line from
-    sv["entropy"] to sv["entropy_end"] over the updates of the segment."""
+    """Learning rate and entropy bonus of one update of a run with segments (option --extend)."""
     seg = next((s for s in segments if s["start"] < update <= s["end"]), segments[-1])
     if int(seg["start"]) == 0:
         return schedule(update, int(seg["end"]), sv)
@@ -286,10 +269,8 @@ def schedule_values(args) -> dict:
 
 def advantages(store: dict, value: np.ndarray, b: int, team_hours: float, inst) -> dict:
     """GAE over the decision stream of each campaign (all teams in decision order, discount 1). Then the
-    advantages of each instance are centred on the mean over its sibling campaigns inside each time bucket, and
-    each bucket is scaled by its standard deviation over the batch.
-
-    inst   The instance number of each stored decision (the index of its share)."""
+    advantages of each instance are centred on the mean over its sibling campaigns inside each time bucket,
+    and each bucket is scaled by its standard deviation over the batch."""
     lam = float(PL["gae_lambda"])
     row, step = store["row"].cpu().numpy(), store["step"].cpu().numpy()
     reward, hour = store["reward"].cpu().numpy().astype("float64"), store["hour"].cpu().numpy()
@@ -411,12 +392,7 @@ def team_plan(instances: int, five_share: float) -> list:
 
 
 def draw_shares(rng, update: int, instances: int, siblings: int, run_seed: int, n_maps: int, five_share: float) -> list:
-    """The shares of one training update, from the generator of the learner. One share is one instance.
-
-    Each instance has a = b = 1 and k = 1, a training map, a training road state, an unsafe row, a phone seed,
-    a sample seed, an accuracy seed and a report draw (1 or more). The siblings of an instance share all of
-    them. The action seed of the share is [run seed, update, share]. The message has no report accuracy
-    (rule T5). The rollout process draws it inside roads from the accuracy seed and does not keep it."""
+    """The shares of one training update, from the generator of the learner. One share is one instance."""
     instances, siblings = int(instances), int(siblings)
     teams = team_plan(instances, five_share)
     lo, hi = train_states()
@@ -463,11 +439,9 @@ def seed_all(seed) -> None:
 
 
 class ShareRunner:
-    """The runner of a rollout process (src/rollout.py). One object for each process. It holds the world,
-    the map model and the policy. Each part of a campaign runs in this process. The map model, the inputs, the
-    value of the tuned rule, the believed roads, the policy, the score and the rewards.
-
-    `base` is a world object of campaign.start() (tests and the learner with --roll-port 0). None starts it."""
+    """The runner of a rollout process (src/rollout.py). One object for each process. It holds the world, the
+    map model and the policy. Each part of a campaign runs in this process. The map model, the inputs, the
+    value of the tuned rule, the believed roads, the policy, the score and the rewards."""
 
     def __init__(self, setup: dict, base=None):
         if setup.get("world") != WORLD:
@@ -562,11 +536,7 @@ class ShareRunner:
 
 
 def join_stores(parts: list, siblings: int, device) -> tuple:
-    """Join the stores of the shares of one update in the order of the shares.
-
-    Returns (store, y, inst). store has torch tensors on `device`. The campaign row of a decision of share i is
-    i x siblings + its row in the share. y (campaigns, N) has the rows in that order. inst is the instance
-    number of each decision (the index of its share), a numpy array."""
+    """Join the stores of the shares of one update in the order of the shares."""
     keys = [key for key in parts[0] if key != "y"]
     for i, p in enumerate(parts):
         if [key for key in p if key != "y"] != keys:
@@ -710,9 +680,9 @@ def settings_of(args, world, sv: dict) -> dict:
 
 def train(args, base=None) -> dict:
     """Train the planner with shares. This process is the learner. It opens the share server, starts the local
-    rollout processes and makes the PPO update. Rollout pods can join and leave at any update.
-    `base` is the world object of campaign.start() (None starts the process).
-    Returns a dictionary with the folder of the run, the state and the flag done."""
+    rollout processes and makes the PPO update. Rollout pods can join and leave at any update. `base` is the
+    world object of campaign.start() (None starts the process). Returns a dictionary with the folder of the
+    run, the state and the flag done."""
     import rollout as RL                                # the share server. It reads no world
     out_dir = (OUT if args.out is None else Path(args.out)) / args.tag
     out_dir.mkdir(parents=True, exist_ok=True)

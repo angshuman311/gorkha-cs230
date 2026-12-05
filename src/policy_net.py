@@ -39,11 +39,7 @@ def scales() -> dict:
 
 
 class PlannerWorld(GR.RuleWorld):
-    """greedy.RuleWorld with the constants of the tuned rule for each team count and with the new inputs.
-
-    thetas   {team count: constants of the tuned rule with stay_bias, fsave and crisk}. observe() selects the
-             constants of the team count of the campaign.
-    like     An object of map_world.World. The new object shares its map model, its area and each cache."""
+    """greedy.RuleWorld with the constants of the tuned rule for each team count and with the new inputs."""
 
     def __init__(self, thetas: dict, like=None, a: float = ST.A, b: float = ST.B, k: float = ST.K_UNSAFE):
         thetas = {int(key): GR.complete_theta(value) for key, value in thetas.items()}
@@ -58,11 +54,7 @@ class PlannerWorld(GR.RuleWorld):
         self.s2 = scales()
 
     def team_count(self, env) -> int:
-        """The count of teams of the campaigns of `env`. A campaign object has 11 team rows for each team count.
-
-        The attribute env.team_count gives the count. For a campaign with no such attribute, a team counts if
-        it is active or if its clock is above 0. The function then keeps the count in the attribute
-        env.team_count, because a team with no feasible ward ends and is not active after that."""
+        """The count of teams of the campaigns of `env`. A campaign object has 11 team rows for each team count."""
         n = getattr(env, "team_count", None)
         if n is None:
             started = np.asarray(env.active, dtype=bool) | (np.asarray(env.clock) > 0.0)
@@ -105,10 +97,7 @@ class PlannerWorld(GR.RuleWorld):
         return np.log(z + self.sc["log_hours_offset"]) / self.sc["log_hours"]
 
     def extra_inputs(self, env, view: dict, Q: dict = None) -> dict:
-        """The new inputs as numpy arrays. Keys w2 (B, N, 10) and g2 (B, 7).
-
-        The function reads the view, the clock of the campaign and the believed ground hours of the quote of
-        the campaign. It does not read env.y, a hidden array of the Info object, or the true road state."""
+        """The new inputs as numpy arrays. Keys w2 (B, N, 10) and g2 (B, 7)."""
         s, area, b = self.s2, self.area, env.b
         Q = env.options() if Q is None else Q
         n_houses = np.asarray(area.n, dtype="float64")
@@ -176,12 +165,8 @@ class EncoderW3(P.Encoder):
 
 
 class PolicyW3(P.Policy):
-    """The planner of the The four parts of study 1: stay or move, municipality, ward, transport.
-    Each logit is sharpness x value of the tuned rule + correction. Each correction starts at zero.
-
-    The stay bias of the tuned rule is the input obs["bias"]. The parameter prior["stay_bias"] is a learned
-    shift of that bias. It starts at 0. The transport part is "learned": each permitted transport of the
-    selected ward is a choice (ground, or one flight)."""
+    """The planner of the The four parts of study 1: stay or move, municipality, ward, transport. Each logit is
+    sharpness x value of the tuned rule + correction. Each correction starts at zero."""
 
     def __init__(self, transport: str = "learned"):
         super().__init__(transport)
@@ -236,11 +221,7 @@ def count_parameters(policy) -> dict:
 
 def make_world(like, thetas: dict = None, if_absent: str = None, a: float = ST.A, b: float = ST.B,
                k: float = ST.K_UNSAFE) -> PlannerWorld:
-    """A PlannerWorld that shares the map model of `like`.
-
-    thetas=None (the default) gives the pure greedy rule for each team count (greedy.PURE). No file is read.
-    thetas="tuned" reads the json files of the tuned rule (not used).
-    A dictionary {team count: constants} is used as it is."""
+    """A PlannerWorld that shares the map model of `like`."""
     if thetas is None:
         thetas = GR.pure_thetas()
     elif isinstance(thetas, str):
@@ -319,11 +300,7 @@ def same_thetas(x: dict, y: dict) -> bool:
 
 
 def load(path, world, check_thetas: bool = True) -> tuple:
-    """The policy of a file of save(). The load is strict. Returns (policy, content of the file).
-
-    It stops if the file is not a file of this method, or if an input count, a network size or an input scale
-    differs. It also stops if the constants of the tuned rule of the file differ from those of `world`,
-    because the learned corrections are valid only on the tuned rule of the training."""
+    """The policy of a file of save(). The load is strict. Returns (policy, content of the file)."""
     path = Path(path)
     ck = torch.load(path, map_location=world.device, weights_only=False)
     if not isinstance(ck, dict) or ck.get("method_name") != METHOD_NAME or ck.get("policy_class") != POLICY_CLASS:

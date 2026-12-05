@@ -21,11 +21,7 @@ Wards = namedtuple("Wards", "p v v_m s_known")
 
 
 def load_wards(area) -> Wards:
-    """The known ward data in the order of area.ward_id. Returns (p, v, v_m, s_known).
-
-    p (N,) is the phone share. v (N,) is the low income share. v_m (municipalities,) is the mean of v in each
-    municipality, weighted by the households. s_known (N,) is the known estimate of the unsafe share.
-    The function reads only four columns of ward_eda.parquet. It does not read the damage or the 2016 unsafe columns."""
+    """The known ward data in the order of area.ward_id. Returns (p, v, v_m, s_known)."""
     d = pd.read_parquet(EDA, columns=["ward_id", "phone", "low_income", "households"]).set_index("ward_id")
     assert d.index.is_unique
     d = d.reindex(area.ward_id)
@@ -66,10 +62,7 @@ def phone_seed(map_index: int) -> list:
 
 
 def campaign_set(name: str) -> dict:
-    """The campaigns of a set. "pretest" gives the maps 300 to 311. "tune" gives the maps 312 to 323.
-
-    Both sets use the road states 90 to 95 two times. Returns a dictionary with the keys pairs (map, road state),
-    maps, roads, unsafe_rows and seeds."""
+    """The campaigns of a set. "pretest" gives the maps 300 to 311. "tune" gives the maps 312 to 323."""
     P = SB.planner()
     if name == "pretest":
         pairs = P.val_pairs(12)
@@ -86,13 +79,7 @@ def campaign_set(name: str) -> dict:
 # ----- phone reports (docs/world_v2_rules.md, section 10) -----
 
 def draw_reports(y, p, seed, T: float = SB.T_PHONE, lam: float = SB.LAMBDA) -> tuple:
-    """The phone reports of one campaign. Returns (arrival, r), each of shape (N,).
-
-    The wait of a ward from the earthquake at hour -210 is exponential with the mean T / (p y).
-    The report is available at the hour max(0, -210 + wait). arrival is infinite if the wait ends after hour 280
-    or if p y = 0. The report is r = min(1, y + L (1 - y)), and L is exponential with the mean lam.
-    One generator for each campaign draws all values one time. The count of draws does not depend on y.
-    r has a value for each ward. Info.view shows it only for a ward with a report."""
+    """The phone reports of one campaign. Returns (arrival, r), each of shape (N,)."""
     y, p = np.asarray(y, dtype="float64"), np.asarray(p, dtype="float64")
     assert y.ndim == 1 and y.shape == p.shape
     rng = np.random.default_rng(seed)
@@ -108,12 +95,7 @@ def draw_reports(y, p, seed, T: float = SB.T_PHONE, lam: float = SB.LAMBDA) -> t
 
 
 def future_reports(y_r, p, mark: float, rng, view: dict = None, T: float = SB.T_PHONE, lam: float = SB.LAMBDA) -> tuple:
-    """Sampled phone reports for the rollouts of the search. Returns (arrival, r), each of shape (R, N).
-
-    y_r (R, N) are sampled damage maps. For a ward with no report at the mark, the remaining wait is exponential
-    with the mean T / (p y_r). This is exact for an exponential wait. `view` is the view of one campaign at the mark
-    (arrays of shape (N,)). A report that the planner has stays. A ward that is known at the mark sends no report.
-    The function reads no hidden data."""
+    """Sampled phone reports for the rollouts of the search. Returns (arrival, r), each of shape (R, N)."""
     y_r, p = np.asarray(y_r, dtype="float64"), np.asarray(p, dtype="float64")
     assert y_r.ndim == 2 and p.shape == (y_r.shape[1],)
     unit = rng.exponential(1.0, size=y_r.shape)
@@ -136,10 +118,7 @@ def future_reports(y_r, p, mark: float, rng, view: dict = None, T: float = SB.T_
 # ----- the data of a batch of campaigns -----
 
 class Info:
-    """The ward data of a batch of B campaigns.
-
-    Known arrays are p, v, s_known (N,) and v_m (municipalities,). Hidden arrays are y, s_true, arrival and r (B, N).
-    A planner must call view() and must not read a hidden array."""
+    """The ward data of a batch of B campaigns."""
 
     def __init__(self, wards: Wards, y, s_true, arrival, r):
         self.p, self.v, self.v_m, self.s_known = wards.p, wards.v, wards.v_m, wards.s_known
@@ -154,14 +133,7 @@ class Info:
         self.b = len(self.y)
 
     def view(self, mark, done_at, handed_at=None) -> dict:
-        """The data that the planner has at the mark `mark` (one number, or one number for each campaign).
-
-        With handed_at=None (no hand-in rule) known is done_at <= mark. A ward in progress and a ward that ended
-        after the mark are not known. With the hand-in rule, give handed_at (B, N). known is then handed_at <= mark,
-        and a result that a team still carries is not known.
-        y and s have a value only on known wards (NaN on the others).
-        has_report is true for a ward with arrival <= mark that is not known. r and arrival have a value only there.
-        A phone report of a ward can thus arrive until the result of the ward is known."""
+        """The data that the planner has at the mark `mark` (one number, or one number for each campaign)."""
         done_at = np.asarray(done_at, dtype="float64")
         assert done_at.shape == self.y.shape
         mark = np.broadcast_to(np.asarray(mark, dtype="float64"), (self.b,))

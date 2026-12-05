@@ -24,11 +24,7 @@ def variogram(d: np.ndarray, params) -> np.ndarray:
 
 
 def prior_variogram(area) -> np.ndarray:
-    """Prior parameters (partial sill, range, nugget) from the 500 shaking_damage validation maps.
-
-    The residual is y - f. The experimental variogram pools all ward pairs of the same district
-    over all maps, with the lag bins of pykrige. The fit is the fit function of pykrige.
-    """
+    """Prior parameters (partial sill, range, nugget) from the 500 shaking_damage validation maps."""
     mm = world.method("fixed_plans").get("map_model")              # the file names of the method file
     file = ROOT / mm["prior_file"]
     if file.exists():
@@ -58,11 +54,7 @@ def prior_variogram(area) -> np.ndarray:
 
 
 def ok_variance(xy_data: np.ndarray, xy_target: np.ndarray, params) -> np.ndarray:
-    """Ordinary kriging variance at the targets for data at `xy_data`. Same equations as pykrige.
-
-    The variance does not depend on the data values. The planners use this function to look
-    one survey ahead.
-    """
+    """Ordinary kriging variance at the targets for data at `xy_data`. Same equations as pykrige."""
     n = len(xy_data)
     a = np.zeros((n + 1, n + 1))
     a[:n, :n] = -variogram(cdist(xy_data, xy_data), params)
@@ -130,10 +122,7 @@ class KrigingEstimator:
         return mean, std
 
     def total_variance_after(self, surveyed: np.ndarray, candidate: int, open_wards: np.ndarray) -> float:
-        """Building-weighted total kriging variance of the wards in `open_wards` if `candidate` is surveyed.
-
-        The current variogram applies (the variogram before the visit).
-        """
+        """Building-weighted total kriging variance of the wards in `open_wards` if `candidate` is surveyed."""
         data = np.append(surveyed, candidate).astype(int)
         var = ok_variance(self.xy[data], self.xy[open_wards], self.params)
         return float((self.n[open_wards] * var).sum())

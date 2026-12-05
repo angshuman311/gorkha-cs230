@@ -50,22 +50,13 @@ def pure_thetas(teams=None) -> dict:
 
 
 def complete_theta(theta: dict = None) -> dict:
-    """A dictionary of constants with each missing key of a pure dictionary filled from PURE.
-
-    A pure dictionary (pure = 1) gets each key of PURE, so a partial pure dictionary (for example {"pure": 1})
-    never gets the old hand-picked values (stay bias 0.75, campaign flight saving). Each other dictionary is
-    returned as a copy with no change."""
+    """A dictionary of constants with each missing key of a pure dictionary filled from PURE."""
     theta = dict(theta or {})
     return {**PURE, **theta} if is_pure(theta) else theta
 
 
 def split_theta(theta: dict = None) -> tuple:
-    """Split a dictionary of constants. Returns (value constants, new constants, stay bias or None).
-
-    The value constants are the six keys of the rule value. A missing key gets 0. The new constants are fsave
-    and crisk. A missing key gets the old behavior. The key pure (0 or 1) is checked here and read by
-    is_pure(). With pure = 1 each other constant must have its value in PURE, and each missing key gets its
-    value in PURE (complete_theta). Any other key stops, also a hand-in or mode constant."""
+    """Split a dictionary of constants. Returns (value constants, new constants, stay bias or None)."""
     value, new, bias = dict(THETA_ZERO), dict(NEW_ZERO), None
     if theta and "pure" in theta:
         if float(theta["pure"]) not in (0.0, 1.0):
@@ -97,11 +88,7 @@ def split_theta(theta: dict = None) -> tuple:
 
 
 def check_campaign(env) -> None:
-    """Stop if `env` is not a campaign of the campaign world (orders fix 9).
-
-    A campaign with a hand-in state, an office method or a car field belongs to the The
-    reused functions of rule_base test hasattr(env, "handed_at") and hasattr(env, "way_hours"). With this
-    check they never take that branch."""
+    """Stop if `env` is not a campaign of the campaign world (orders fix 9)."""
     bad = [name for name in OLD_FIELDS if hasattr(env, name)]
     if bad:
         raise SystemExit(f"STOP. the campaign has the attributes {bad} of the "
@@ -109,14 +96,7 @@ def check_campaign(env) -> None:
 
 
 def rule_quote(Q: dict, new: dict, min_saving, tol: float) -> dict:
-    """The quote that the rule reads. A pure function of the quote of the campaign.
-
-    Q            The quote of env.options().
-    new          The constants fsave and crisk.
-    min_saving   (B,) the flight threshold of the campaign. It is used if fsave is None.
-    tol          The tie tolerance of the fleet (fleet.tol).
-    With the old behavior (fsave None, crisk 0) the function returns Q itself. If not, it returns a copy with
-    new arrays W, ground, std and best_flight, and the keys rule_fsave and rule_added. The key ok is that of Q."""
+    """The quote that the rule reads. A pure function of the quote of the campaign."""
     fsave, crisk = new["fsave"], float(new["crisk"])
     if fsave is None and crisk == 0.0:
         return Q
@@ -139,11 +119,7 @@ def rule_quote(Q: dict, new: dict, min_saving, tol: float) -> dict:
 
 
 class RuleWorld(MW.World):
-    """map_world.World with the tuned rule of the 
-
-    RuleWorld(theta) loads the map model. RuleWorld(theta, like=world) shares the model, the area and each
-    cache of `world` (an object of map_world.World). theta may hold the six value constants, fsave, crisk
-    and stay_bias. The loop calls set_view before each observe."""
+    """map_world.World with the tuned rule of the"""
 
     def __init__(self, theta: dict = None, like=None, a: float = ST.A, b: float = ST.B, k: float = ST.K_UNSAFE):
         value, new, bias = split_theta(theta)
@@ -190,19 +166,13 @@ class RuleWorld(MW.World):
         pure_parts(self, env, obs, full, std, r)
         return obs, full
 
-    def old_quote(self) -> bool:
-        """True if the rule reads the quote of the campaign with no change (fsave None and crisk 0)."""
-        return self.new["fsave"] is None and self.new["crisk"] == 0.0
 
     def rule_quote(self, env, Q: dict) -> dict:
         """The quote of the rule for the campaign `env` (see the function rule_quote)."""
         return rule_quote(Q, self.new, env.min_saving, float(env.fleet.tol))
 
     def observe(self, env, mean, std, rev, units_rev) -> tuple:
-        """The inputs of the policy with the value of the tuned rule. Returns (obs, full).
-
-        full["Q"] is the quote of the rule. full["Q_world"] is the quote of the campaign. Both have the same
-        permitted options. `rev` must be the known wards of the view of set_view."""
+        """The inputs of the policy with the value of the tuned rule. Returns (obs, full)."""
         check_campaign(env)
         Q = env.options()
         self.raw_quote = Q
@@ -236,11 +206,7 @@ class RuleWorld(MW.World):
 
 @torch.no_grad()
 def solo_std(world, y) -> np.ndarray:
-    """The model std of each ward i when ward i is the only surveyed ward and its sample share is y[i]. (N,).
-
-    The map model attends only to the surveyed wards. With one surveyed ward, the output at that ward depends only
-    on its own token. So the function runs each ward as a sequence of one token, with the same layers as
-    map_world.World.belief(). The test compares it with belief() on single wards."""
+    """The model std of each ward i when ward i is the only surveyed ward and its sample share is y[i]. (N,)."""
     model = world.model
     n = world.n
     y = torch.as_tensor(np.asarray(y, dtype="float32"), device=world.device).reshape(n, 1, 1)
@@ -260,15 +226,7 @@ def solo_std(world, y) -> np.ndarray:
 
 @torch.no_grad()
 def after_std(world, y_in, known, mean) -> torch.Tensor:
-    """The model std of each ward i after a sample survey of ward i, in the present state. (B, N) tensor.
-
-    y_in (B, N) is the input of the map model (sample shares of the surveyed wards, 0 elsewhere), known (B, N) the
-    surveyed wards and mean (B, N) the present estimate. The function runs two streams through the layers of the
-    map model. Stream A is the present pass (map_world.World.belief). In stream B each ward is a surveyed ward
-    with the sample share = its present mean. A query of stream B attends to the surveyed wards of stream A and to
-    its own key. So the output at ward i is the model with the surveyed wards plus ward i, with one simplification:
-    the tokens of the other surveyed wards do not see ward i. The test (P1d) compares it with the exact pass.
-    The value on a surveyed ward is not used."""
+    """The model std of each ward i after a sample survey of ward i, in the present state. (B, N) tensor."""
     model = world.model
     y, known, prec = world._tokens(y_in, known)
     mean = torch.as_tensor(mean, device=world.device).to(torch.float32)
@@ -344,13 +302,7 @@ _GAIN = {}
 
 
 def sample_gain(world) -> dict:
-    """The information that a sample survey adds to the estimate of each ward, from the map model itself.
-
-    std0 (N,)  The model std at hour 0 (no surveyed ward).
-    r0 (N,)    The model std of ward i when only ward i is surveyed, with the sample share = its hour 0 mean.
-    gain (N,)  1 / r0^2 - 1 / std0^2 (0 if r0 >= std0, infinite for an exact survey).
-    The residual std after a survey of ward i, with the present std s_i, is 1 / sqrt(1 / s_i^2 + gain_i)
-    (a normal update with the fixed precision of the sample). The cache key is the map model object."""
+    """The information that a sample survey adds to the estimate of each ward, from the map model itself."""
     key = id(world.model)
     if key not in _GAIN:
         mean0, std0 = world.belief_np(np.zeros((1, world.n)), np.zeros((1, world.n), dtype=bool))
@@ -364,14 +316,7 @@ def sample_gain(world) -> dict:
 
 
 def pure_value(c, drop, chg, uns, v, v_m, a, b, clock: float = ST.CLOCK) -> dict:
-    """The expected drop of the score S from a survey that ends at hour c. Numpy, any shapes that broadcast.
-
-    drop   The expected drop of the ward error, fac w (std - residual std), in houses.
-    chg    The charge that the survey removes, c_u units, in houses.
-    uns    k n s_hat (1 + v), the unsafe houses that the survey clears (rule P5).
-    v, v_m The low income share of the ward and of its municipality.
-    a, b   The weights of the deadline terms.
-    Returns the dictionary of the parts mean, d130, d260, unsafe and the sum total."""
+    """The expected drop of the score S from a survey that ends at hour c. Numpy, any shapes that broadcast."""
     c = np.asarray(c, dtype="float64")
     rem = (clock - c) / clock
     in1 = (c <= ST.DEADLINES[0] + EPS).astype("float64")
@@ -384,16 +329,7 @@ def pure_value(c, drop, chg, uns, v, v_m, a, b, clock: float = ST.CLOCK) -> dict
 
 
 def pure_parts(world, env, obs: dict, full: dict, std, r) -> None:
-    """Add the parts and the base of the pure greedy rule to obs and full (in place).
-
-    full["pure"]  The parts of pure_value for each ward (drop, chg, uns, v, v_m, a, b), the decision hour now
-                  (B,), and rate (B, N): the value per hour with the standard transport of the rule quote, which is
-                  the transport that ends the survey first (fsave 0). rate is 0 for a ward with no permitted option.
-    full["vS"]    rate as a tensor. The ward step of the policy (planner.Policy.pointer) reads log(vS).
-    obs["mbase"]  (B, M) log of the best rate of the wards of each municipality (0 with no permitted ward).
-    obs["sbase"]  (B,) log(best rate in the present municipality) - log(best rate in another municipality).
-    obs["pure"]   (B,) 1.
-    The hours are exact: c - now, with c = arrival + survey hours (no cap)."""
+    """Add the parts and the base of the pure greedy rule to obs and full (in place)."""
     area, view = world.area, world.view
     unc = ~np.isfinite(env.done_at)
     std_np, r_np = std.cpu().numpy().astype("float64"), r.cpu().numpy().astype("float64")
@@ -436,14 +372,8 @@ def pure_parts(world, env, obs: dict, full: dict, std, r) -> None:
 
 
 def flat_choice(world, full: dict) -> tuple:
-    """The flat argmax of the pure greedy rule over each permitted (ward, transport) of the quote of the campaign.
-
-    For each pair the survey ends at c = arrival + survey hours, and the value per hour is
-    pure_value(c) / (c - now). An exact tie (float64) is broken in the order of the hierarchy of the planner
-    (planner.Policy.act): first a ward of the present municipality of the team (stay wins a tie), then the
-    lowest municipality index, then the lowest ward index (the slots of world.pad are in ward order). For the
-    chosen ward, the standard transport of the rule quote wins a tie of transports, then the lowest transport.
-    Returns (ward (B,), transport (B,), rate (B, X, N) with -inf where not permitted)."""
+    """The flat argmax of the pure greedy rule over each permitted (ward, transport) of the quote of the
+    campaign."""
     pp = full["pure"]
     Q = full.get("Q_world", full["Q"])
     ok = np.asarray(Q["ok"], dtype=bool)
@@ -461,16 +391,7 @@ def flat_choice(world, full: dict) -> tuple:
 
 
 def tie_choice(rate, muni_idx, cur, std) -> tuple:
-    """The argmax of a rate array (B, X, N) with the tie order of the hierarchy of the planner.
-
-    rate     (B, X, N) the value per hour, -inf where not permitted.
-    muni_idx (N,) the municipality of each ward.
-    cur      (B,) the present municipality of the deciding team, -1 if the team is in no municipality.
-    std      (B, N) the standard transport of each ward (the rule quote).
-    Among the wards at the largest rate, a ward of the present municipality comes first, then the lowest
-    municipality index, then the lowest ward index. For the chosen ward, the standard transport comes first if
-    it is at the largest rate, then the lowest transport. A row with no permitted pair gets ward 0, transport 0.
-    Returns (ward (B,), transport (B,)), int64."""
+    """The argmax of a rate array (B, X, N) with the tie order of the hierarchy of the planner."""
     rate = np.asarray(rate, dtype="float64")
     b, _, n = rate.shape
     r = np.arange(b)
@@ -514,11 +435,7 @@ class PureRule:
 
 
 def make_policy(world, stay_bias: float = None):
-    """The policy of the rule of `world`. For the pure greedy rule (world.pure) it is PureRule().
-
-    For each other rule it is the untrained Policy() of study 1 on the device of the world, with the stay bias of
-    the rule. None gives the stay bias of the world object. The transport part is "learned", so each permitted
-    transport is a choice, and the untrained policy takes the standard transport of the quote of the rule."""
+    """The policy of the rule of `world`. For the pure greedy rule (world.pure) it is PureRule()."""
     if getattr(world, "pure", False) and stay_bias is None:
         return PureRule()
     policy = P.Policy("learned").to(world.device)
@@ -564,10 +481,7 @@ def load_theta(teams: int, folder: Path = None) -> dict:
 
 
 def load_thetas(teams=None, folder: Path = None, if_absent: str = None, log=print) -> dict:
-    """The constants of the tuned rule for each team count. Returns {team count: dictionary}.
-
-    if_absent "stop" stops if a file is absent. "start" then uses the start value of the tuning (tests and
-    smoke runs only). The default is the key tuned_rule.if_absent of methods/planner.yaml."""
+    """The constants of the tuned rule for each team count. Returns {team count: dictionary}."""
     m = ST.load_method()["tuned_rule"]
     teams = [int(k) for k in (m["teams"] if teams is None else teams)]
     if_absent = m["if_absent"] if if_absent is None else if_absent

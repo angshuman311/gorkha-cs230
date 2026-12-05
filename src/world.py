@@ -674,10 +674,8 @@ def _check_scenarios(spec: WorldSpec) -> None:
 
 
 def own_place_order(spec: WorldSpec) -> list:
-    """The rows of the place table with point = own, in the sequence of their points after the units (section 2.3).
-
-    Four groups: the team starts, the landing rows of the main world, the other landing rows, each other row. Inside
-    a group the sequence is the sequence of the place table. The own point number j is the cost row n_units + j."""
+    """The rows of the place table with point = own, in the sequence of their points after the units (section
+    2.3)."""
     import numpy as np
     pl = spec.places
     has = lambda role: pl["roles"].map(lambda r: role in r).to_numpy()
@@ -707,10 +705,8 @@ def table_path(spec: WorldSpec, kind: str, number) -> Path:
 
 
 def attach(area) -> None:
-    """Put the place arrays of the active world on a StudyArea (section 2.7 of the plan) and mark the world as in use.
-
-    Attributes: world, place, places, landing, point_xy_km, base_slot, start_rows, access_sets, report_sets, n_units,
-    n_points. After this call set_value() stops for each changed value, because the area uses the world."""
+    """Put the place arrays of the active world on a StudyArea (section 2.7 of the plan) and mark the world as
+    in use."""
     spec = active()
     a = place_arrays(spec, area.wards, area.xy_km)
     a = points_file_arrays(spec, area.wards, a)
@@ -724,18 +720,8 @@ def attach(area) -> None:
 
 
 def points_file_arrays(spec: WorldSpec, units_gdf, a: dict) -> dict:
-    """Change S9 of build step 3: the point arrays of a table folder with the file points.parquet (src/cost_tables.py).
-
-    With no such file in road_damage.folder the arrays `a` of place_arrays stay. With the file:
-    - n_points is the row count of the file, and point_xy_km has one row for each point.
-    - The access sets have masks of the size n_points: a point is in a set if its column `unit` is in the unit list
-      of the rule (area A12, rule 2). Thus a landing row inside Chumanubri is inside the set.
-    - A place with point = own and a row of the same id in the file gets the cost row of the file. A place with no
-      such row keeps its cost row (the mixed world of the plan: the reference world with a new folder, where row
-      n_units is the team start).
-    - If each own place of the place table has a row in the file (the folder belongs to this place table), the
-      landing rows of the main world in the file with no place row (the rows of E31 J3) are landing rows too.
-    The function stops if the units of the file differ from the unit table in an id or in the sequence."""
+    """Change S9 of build step 3: the point arrays of a table folder with the file points.parquet
+    (src/cost_tables.py)."""
     folder = spec.file("road_damage.folder")
     f = folder / "points.parquet"
     if not f.exists():
@@ -793,11 +779,7 @@ def points_file_arrays(spec: WorldSpec, units_gdf, a: dict) -> dict:
 
 
 def place_arrays(spec: WorldSpec, units_gdf, unit_xy_km) -> dict:
-    """The place table and the point table of a world.
-
-    `units_gdf`: the unit table with its geometry, in the sequence of the units. `unit_xy_km`: (N, 2) the unit points in km.
-    Result: place (DataFrame of appendix B), places, landing, point_xy_km, base_slot, start_rows, access_sets,
-    report_sets, n_units, n_points."""
+    """The place table and the point table of a world."""
     import geopandas as gpd
     import numpy as np
     import pandas as pd
@@ -1213,7 +1195,3 @@ def _get(cfg: dict, dotted: str):
     return _dotted(cfg, dotted)
 
 
-def legacy_keys() -> list:
-    """The dotted keys of the old config.yaml that the legacy view takes from the new files."""
-    spec = active()
-    return list(legacy_items(spec, method("planner_inputs"), method("fixed_plans"), _base_config(spec)))

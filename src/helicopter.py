@@ -34,13 +34,7 @@ def triangle_excess(fleet) -> float:
 
 
 def check_fleet(fleet, helicopter_hours: float = ST.HELICOPTER_HOURS) -> dict:
-    """Stop if `fleet` is not the fleet of the Returns the checked values.
-
-    The checks. One helicopter (H1). No shared flight (H2). No hold of flight hours, faster flights only, the
-    start at Kathmandu airport at hour 0, and 0.5 hours on the ground at each landing row (H7). The tank pays
-    the full budget, so no job needs a fuel stop (H7). The air table obeys the triangle inequality (orders
-    fix 4). With the triangle inequality a cancel never makes a later team land later, and the budget always
-    pays the later jobs."""
+    """Stop if `fleet` is not the fleet of the Returns the checked values."""
     bad = []
     if fleet.H != ST.HELICOPTERS:
         raise SystemExit(f"STOP. helicopter.check_fleet: the fleet has {fleet.H} helicopters, the campaign world has "
@@ -77,30 +71,6 @@ def check_fleet(fleet, helicopter_hours: float = ST.HELICOPTER_HOURS) -> dict:
             "helicopter_hours": float(helicopter_hours), "triangle_excess_hours": excess}
 
 
-def quote_faults(fleet, Q: dict) -> list:
-    """Faults of a quote Q of heli.options_batch against the rules of the An empty list is a pass.
-
-    No join is permitted (H2). No job goes through a fuel row and no option holds flight hours (H7). A flight
-    is offered only if it is faster than the ground way (H7). A ward with no ground way has no ground option."""
-    out = []
-    ok, W = np.asarray(Q["ok"]), np.asarray(Q["W"])
-    if ok.shape[1] != 3:
-        out.append(f"the quote has {ok.shape[1]} transports, not 3")
-        return out
-    if ok[:, JOIN].any() or np.isfinite(W[:, JOIN]).any() or np.asarray(Q["join_exists"]).any():
-        out.append("a join exists")
-    if np.asarray(Q["via"]).any():
-        out.append("a job goes through a fuel row")
-    if np.asarray(Q["hold"]).any():
-        out.append("an option holds flight hours")
-    ground = np.asarray(Q["now"])[:, None] + np.asarray(Q["ground"])
-    fin = np.isfinite(W[:, FLIGHT])
-    with np.errstate(invalid="ignore"):
-        if (fin & ~(W[:, FLIGHT] < ground - EPS)).any():
-            out.append("a flight that is not faster than the ground way is offered")
-    if (ok[:, GROUND] & ~np.isfinite(ground)).any():
-        out.append("a ward with no ground way has a ground option")
-    return out
 
 
 # ----------------------------------------------------------------------------------------------------------------------
@@ -108,18 +78,7 @@ def quote_faults(fleet, Q: dict) -> list:
 
 
 class Queue:
-    """The booking queue of the one helicopter, for each campaign of a batch (rules H4 and H6).
-
-    The object works on `state`, the heli.HeliState of the campaign object, and changes it in place. The job
-    table of the state is the queue: job j of a campaign is row j of the queue, and ride j is the ride of job j.
-    Lists of the object, one entry for each campaign.
-        tickets[i]    The ticket of each job of the table, in the queue order. A ticket is the stable name of a
-                      booking. A job keeps its ticket when a cancel moves it.
-        args[i]       The booking values of each job (team, ward, rows, arrival hour of the team, walk hours).
-        ferries[i]    The empty legs that the helicopter flew for a cancelled job, in the order of the cancels.
-        cancels[i]    One record for each cancel.
-    Arrays (B,). n_cancel (cancels by a block), n_dropped (later jobs that the budget no longer paid), and
-    empty_hours (flight hours of the ferry legs)."""
+    """The booking queue of the one helicopter, for each campaign of a batch (rules H4 and H6)."""
 
     def __init__(self, fleet, state, check: bool = True):
         if check:
@@ -177,13 +136,6 @@ class Queue:
                     "b": int(st.job_b[i, j]), "q": int(st.job_q[i, j]), "hh": float(st.job_air[i, j].sum())})
         return out
 
-    def open_ticket(self, row: int, team: int, now: float) -> int:
-        """The ticket of the last booking of `team` whose boarding did not start before `now`. -1 if none."""
-        st, i = self.state, int(row)
-        for j in range(len(self.tickets[i]) - 1, -1, -1):
-            if int(self.args[i][j]["team"]) == int(team):
-                return int(self.tickets[i][j]) if float(st.job_S[i, j]) >= float(now) - EPS else -1
-        return -1
 
     def spent(self) -> np.ndarray:
         """The flight hours that each campaign spent (B,). The jobs and the ferry legs."""
@@ -196,13 +148,8 @@ class Queue:
 
     def book_new(self, rows, a, b, now, team, ward, team_from, to_a_sel, cost_b_j, quote_W, persons=None,
                  quote_hh=None, row2=False, _tickets=None, _arrival=None) -> dict:
-        """Book a flight for the campaigns `rows` (each one at most one time). The job goes to the end of the queue.
-
-        The arguments are those of heli.book_new with no helicopter index, no fuel row and no hold. `a` is the
-        pick-up row, `b` the landing row, `to_a_sel` the ground hours of the team to the pick-up row from `now`,
-        `cost_b_j` the ground hours from the landing row to the ward, and `quote_W` the quoted arrival hour.
-        heli.book_new stops with RuntimeError if the hours differ from the quote or the budget does not pay.
-        Returns the result of heli.book_new with the key `ticket`."""
+        """Book a flight for the campaigns `rows` (each one at most one time). The job goes to the end of the
+        queue."""
         fl, st = self.fleet, self.state
         rows = np.asarray(rows, dtype="int64").reshape(-1)
         n = len(rows)
@@ -238,11 +185,7 @@ class Queue:
         return out
 
     def book_quote(self, Q: dict, cost: np.ndarray, rows, ward, team, team_from=None, persons=None) -> dict:
-        """Book the flight of the quote Q (heli.options_batch) to the ward `ward` for the campaigns `rows`.
-
-        `cost` is the table of ground hours that gave the quote, (B, rows, P). `team_from` is the place of the
-        team for the ride record. The default is Q["team_pos"]. It stops with ValueError if the quote has no
-        permitted flight to the ward."""
+        """Book the flight of the quote Q (heli.options_batch) to the ward `ward` for the campaigns `rows`."""
         fl = self.fleet
         rows = np.asarray(rows, dtype="int64").reshape(-1)
         ward = np.asarray(ward, dtype="int64").reshape(-1)
@@ -279,18 +222,7 @@ class Queue:
         del self.tickets[i][c:], self.args[i][c:], self._snaps[i][c:]
 
     def cancel(self, row: int, ticket: int, now: float) -> dict:
-        """Cancel the booking `ticket` of the campaign `row` at the hour `now` (rule H6). See the module text.
-
-        `now` is the hour at which the team meets the block. It is not before the hour of the last booking of
-        the campaign, and not after the start of the boarding of the job. If not, the call stops with
-        RuntimeError and changes nothing.
-        Returns a dictionary.
-            case      "not_started" (the helicopter did not leave for the pick-up row), "on_leg" or "at_pick_up".
-            flown     Flight hours of the empty leg that the budget pays. 0 for "not_started".
-            refund    Flight hours that the budget gets back.
-            moved     One record for each later job that stays. ticket, team, ward, job (new index), and the
-                      hours S, E and W with the old values old_S, old_E and old_W. shift is W - old_W.
-            dropped   One record for each later job that the budget no longer pays. That job is cancelled too."""
+        """Cancel the booking `ticket` of the campaign `row` at the hour `now` (rule H6). See the module text."""
         fl, st = self.fleet, self.state
         i, now = int(row), float(now)
         c = self.job_of(i, ticket)
@@ -371,15 +303,7 @@ def _stock_faults(fleet, queue: Queue, T) -> list:
 
 
 def audit(fleet, queue: Queue, T=ST.CLOCK, budget=None) -> list:
-    """The checks of the queue and of the job table of each campaign. Returns a list of failures.
-
-    It runs heli.audit and adds the checks of the 
-        H1   One helicopter. The spent hours are the jobs plus the ferry legs, and they are not above the budget.
-        H2   One team and one ride for each job. No join.
-        H4   Each job starts at or after the end of the job before, at the place where the helicopter is.
-        H5   The boarding starts at the later of the arrival of the helicopter and the arrival of the team.
-        H7   No fuel row in a job, no hold, 0.5 hours on the ground at each landing, start at Kathmandu airport.
-    `budget` is the budget of each campaign at hour 0, if the caller wants that check."""
+    """The checks of the queue and of the job table of each campaign. Returns a list of failures."""
     st, tol = queue.state, 1e-9
     fail = _stock_faults(fleet, queue, T)
     T = np.broadcast_to(np.asarray(T, dtype="float64"), (st.B,))

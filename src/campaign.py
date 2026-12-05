@@ -45,11 +45,7 @@ def router() -> TRV.Router3:
 
 
 def nodamage_table(area) -> np.ndarray:
-    """The ground hours with no damage, (P, P) float64 (plan choice A12, data job D5).
-
-    The source is nodamage_car.npy of the table folder. On a machine with no such file, the rows of the
-    reference places come from a belief with no block, cast to float32 as in the file. Each other row is then
-    infinite. The remoteness weight reads only the rows of the reference places."""
+    """The ground hours with no damage, (P, P) float64 (plan choice A12, data job D5)."""
     if "t" not in _ISO:
         path = ST.TABLE_FOLDER / ST.NODAMAGE_FILE
         if path.exists():
@@ -64,10 +60,7 @@ def nodamage_table(area) -> np.ndarray:
 
 
 def iso_weights(area, b: int, table=None):
-    """The remoteness weight of each municipality, (B, municipalities), from the table with no damage.
-
-    A copy of sim.iso_weights (orders fix 2). `table` replaces the table (tests). None if the score form
-    has no weight."""
+    """The remoteness weight of each municipality, (B, municipalities), from the table with no damage."""
     fn = {"isolation": multi.isolation_weights, "isolation_power": multi.isolation_power_weights}.get(area.unseen_mode)
     if fn is None:
         return None
@@ -81,13 +74,7 @@ def iso_weights(area, b: int, table=None):
 
 
 class _Leg:
-    """One booked leg of one team, with the old values of its entries.
-
-    x is the transport (0 ground, 1 flight). hour is the hour of the booking, end the booked survey end.
-    A flight leg has the ticket of its booking, the pick-up point a_pt, the landing point b_pt, the arrival R
-    of the team at the pick-up row, the boarding hour and the landing hour. parts holds the routes of the leg
-    as (route, start hour, part number). Part 0 is the ground leg from the place of the team. Part 1 is the leg
-    after a landing. stop is None, or (hour, key place, section, part) of the block that ended the leg."""
+    """One booked leg of one team, with the old values of its entries."""
 
     __slots__ = ("i", "k", "ward", "x", "hour", "end", "end0", "old", "ticket", "a_pt", "b_pt", "R", "board", "land",
                  "parts", "aborted", "dropped", "stop", "why", "place0", "bits0")
@@ -102,16 +89,7 @@ class _Leg:
 
 
 class Campaign(P.PlannerCampaign):
-    """A batch of campaigns of the See the module text.
-
-    Arguments. truth and report are bool arrays (B, S), true for a blocked section. pool gives the flight hours
-    of each campaign (default, the world value of 50 hours). teams is the team count. min_saving replaces the
-    flight threshold of the standard transport. trace keeps the believed bits of each booking (tests).
-
-    Public arrays. place (B, K), fly_from and fly_to (B, K) the boarding hour and the landing hour of the booked
-    flight of a team (nan if none), ticket (B, K) the ticket of that booking (-1 if none), road_report (B, S),
-    q (S,) the block chance before the event, belief (list of B Belief3 objects), queue (helicopter.Queue),
-    count (dictionary of counters for each campaign), decided (the legs of each campaign), end_hour (B, K)."""
+    """A batch of campaigns of the See the module text."""
 
     def __init__(self, area, truth, report, y, pool=None, teams=None, fleet=None, min_saving=None, trace: bool = False):
         b = len(y)
@@ -178,28 +156,12 @@ class Campaign(P.PlannerCampaign):
         self.team_count = int(self.active[0].sum()) if self.b else 0     # 11 or 5 (rule C2)
         self._made = True
 
-    def in_flight(self, hour=None) -> np.ndarray:
-        """True for each team between the boarding hour and the landing hour of its booked flight, (B, K).
-        `hour` is one number or one number for each campaign. The default is the decision hour."""
-        self._setup()
-        hour = self.now if hour is None else np.broadcast_to(np.asarray(hour, dtype="float64"), (self.b,))
-        with np.errstate(invalid="ignore"):
-            return (self.fly_from <= hour[:, None] + EPS) & (hour[:, None] < self.fly_to - EPS)
 
     def why(self) -> np.ndarray:
         """The cause of the present decision of each campaign, (B,). See WHY_NAMES."""
         self._setup()
         return self._why[self.rows, self.team].copy()
 
-    def belief_stats(self) -> np.ndarray:
-        """(B, 3). Share of the sections that a team saw, count of the seen sections that differed from the
-        report, and the share of the seen sections that differed from the report."""
-        out = np.zeros((self.b, 3))
-        for i, bel in enumerate(self.belief):
-            seen = int(bel.observed.sum())
-            diff = int((bel.observed & (bel.bits != self.road_report[i])).sum())
-            out[i] = (seen / len(bel.bits), diff, diff / max(seen, 1))
-        return out
 
     def _refresh(self, i: int) -> None:
         """Write the landing rows of campaign i again and make its flight table again, after a belief change."""
@@ -227,10 +189,7 @@ class Campaign(P.PlannerCampaign):
     # ----- the quote -----
 
     def options(self) -> dict:
-        """The quote of each option for the team that decides. Cached until the next selection or belief change.
-
-        Row P of the cost table holds the believed hours of the deciding team to each point. The ward columns
-        give the ground trip. The columns of the landing points give the leg to each pick-up row."""
+        """The quote of each option for the team that decides. Cached until the next selection or belief change."""
         if self._opt is None:
             self._setup()
             t0 = time.perf_counter()
@@ -346,11 +305,7 @@ class Campaign(P.PlannerCampaign):
             self._stop(i, leg, hour, code, int(place), int(part), int(sec))
 
     def _outcome(self, leg: _Leg) -> None:
-        """The true outcome of a booked leg. It makes the hidden events of the leg.
-
-        A team sees each section of its route at the hour at which it reaches the near end node (observation).
-        If the section is blocked, the team stops at that end node (a missed block). The leg ends at its first
-        stop. Each section of the route is believed open at the booking, so an open section changes nothing."""
+        """The true outcome of a booked leg. It makes the hidden events of the leg."""
         t_start = time.perf_counter()
         i, k = leg.i, leg.k
         truth = self._truth[i]
@@ -381,11 +336,7 @@ class Campaign(P.PlannerCampaign):
         return leg
 
     def undo(self, leg: _Leg, hour: float, after_flight: bool = False) -> None:
-        """Take back the booking of a leg that ended at a stop. Only the entries of the team of the leg change.
-
-        The claim of the ward ends. The clock and the place of the team get their old values (the caller then
-        sets the true hour and place). Nothing in the helicopter state changes here. After a flight that the
-        team made, its job and its flight hours stay. Then each team that waits gets an event at `hour`."""
+        """Take back the booking of a leg that ended at a stop. Only the entries of the team of the leg change."""
         i, k, j = leg.i, leg.k, leg.ward
         self.done_at[i, j] = np.inf
         if not self.routes[i][k] or self.routes[i][k][-1] != j:
@@ -404,10 +355,7 @@ class Campaign(P.PlannerCampaign):
         self.wake(np.array([i]), np.array([hour]))
 
     def shift(self, leg: _Leg, W: float, S: float, E: float, job: int) -> None:
-        """Move a booked flight leg to the new hours of its job after a cancel of an earlier booking (rule H6).
-
-        W is the new arrival at the ward, S the new boarding hour, E the new landing hour. The survey end and
-        the clock of the team follow. The hidden events of the leg after the landing move with the landing."""
+        """Move a booked flight leg to the new hours of its job after a cancel of an earlier booking (rule H6)."""
         i, k = leg.i, leg.k
         d = float(E) - float(leg.land)
         self.clock[i, k] = float(W) + float(self.survey[leg.ward])
@@ -439,10 +387,7 @@ class Campaign(P.PlannerCampaign):
         self.count["dropped"][i] += 1
 
     def _stop(self, i: int, leg: _Leg, hour: float, code: int, place: int, part: int, sec: int) -> None:
-        """A team stops on its leg at the key place `place` at the true hour `hour`. It decides there at once.
-
-        Part 0 of a flight leg is the leg to the pick-up row. A stop there cancels the booking (rule H6).
-        Part 1 is the leg after the landing. A stop there leaves the job and the flight hours as they are."""
+        """A team stops on its leg at the key place `place` at the true hour `hour`. It decides there at once."""
         k, npt = leg.k, self.router.P
         if not self.active[i, k]:
             raise RuntimeError("a team that ended stops on a leg")
@@ -479,9 +424,6 @@ class Campaign(P.PlannerCampaign):
                 if kind == _OBS:
                     self._apply(i, hour, kind, team, data)
 
-    def _open_events(self) -> np.ndarray:
-        """The count of hidden events that are not applied, for each campaign (tests). Hidden."""
-        return np.array([len(ev) for ev in self._events])
 
     # ----- the next team (copy of MultiCampaign._select with the hidden events) -----
 
@@ -551,11 +493,8 @@ class Campaign(P.PlannerCampaign):
             raise RuntimeError(f"the route of {text} does not have the quoted hours ({got}, quote {float(hours):.6f} h)")
 
     def step(self, action: np.ndarray, transport: np.ndarray = None) -> None:
-        """The deciding team of each live campaign goes to the ward `action` with the transport `transport` (B,).
-        0 is the ground trip and 1 is a flight. None gives the standard transport of the quote.
-
-        The world books the trip with the believed hours. Then it computes the true outcome of the leg and keeps
-        it hidden. It stops with ValueError if the option is not permitted."""
+        """The deciding team of each live campaign goes to the ward `action` with the transport `transport`
+        (B,). 0 is the ground trip and 1 is a flight. None gives the standard transport of the quote."""
         Q, fl = self.options(), self.fleet
         r = self.rows[self.live]
         if len(r) == 0:
@@ -684,10 +623,7 @@ def _seed_lists(seed, b: int, default: list) -> list:
 
 
 def campaign_bits(ids, kind: str = "train", accuracy_seed=None, draw=0) -> tuple:
-    """The true bits and the reported bits of the campaigns on the road states `ids`. Returns two arrays (B, S).
-
-    The accuracy of each report is drawn inside roads from `accuracy_seed` (rule T5). This function does
-    not return it and does not keep it."""
+    """The true bits and the reported bits of the campaigns on the road states `ids`. Returns two arrays (B, S)."""
     ids = [int(i) for i in ids]
     b = len(ids)
     roads = RD.load()
@@ -699,13 +635,8 @@ def campaign_bits(ids, kind: str = "train", accuracy_seed=None, draw=0) -> tuple
 
 def campaign(world, ids, y: np.ndarray, pool=None, teams: int = None, kind: str = "train", accuracy_seed=None,
              draw=0, min_saving=None, trace: bool = False) -> Campaign:
-    """A batch of campaigns of the campaign world on the true road states `ids` of the kind `kind` and the damage
-    maps `y`.
-
-    accuracy_seed   The seed of the accuracy draw of the report. One number or one flat list (one seed for all
-                    campaigns), or a list with one seed list for each campaign. None gives [road state, index].
-    draw            The number of the report draw. One number, or one number for each campaign.
-    The campaign object gets the truth and the report only. A training rollout calls this function."""
+    """A batch of campaigns of the campaign world on the true road states `ids` of the kind `kind` and the
+    damage maps `y`."""
     if kind not in ("train", "test"):
         raise SystemExit(f"STOP. the kind of a road state is train or test, not {kind!r}")
     if kind == "test" and P.CAMPAIGN_SET["name"] != "test":

@@ -18,10 +18,7 @@ NEW_RULE_KEYS = ("tank_hours", "reserve_hours", "seats", "ground_hours")
 # ---------------------------------------------------------------------------------------------------------------
 
 def _get(world, path: str, default=_MISSING):
-    """Read the key `path` ("a.b.c") of a world file.
-
-    `world` is a plain dictionary (the yaml of a world file) or, after step 1, an object with the method `get("a.b")`.
-    The function returns `default` if the key is absent, and stops if the key is absent and has no default."""
+    """Read the key `path` ("a.b.c") of a world file."""
     if isinstance(world, dict):
         node = world
         for part in path.split("."):
@@ -43,11 +40,7 @@ def _get(world, path: str, default=_MISSING):
 
 
 def world_values(world) -> dict:
-    """The adapter: the values of the helicopter world, from a world file (appendix A of the step 1 plan).
-
-    This is the one function that reads the key names. Step 1 gives `area.world` (a `WorldSpec` object with `get()`).
-    The same function then reads that object, because `_get()` accepts the two forms.
-    The key `aircraft.rows` is necessary (review finding 5). A world with no aircraft has an explicit empty list."""
+    """The adapter: the values of the helicopter world, from a world file (appendix A of the step 1 plan)."""
     rows = list(_get(world, "aircraft.rows"))
     out_rows = []
     for i, row in enumerate(rows):
@@ -87,12 +80,12 @@ class Fleet:
                     refuel_hours: float, persons: int, tol: float = 0.01, faster_only: bool = False,
                     shared: bool = True, place_id=None, names=None, hold_out: bool = True, ref_pts=None,
                     second_row: bool = False, hold_at_booking: bool = False) -> "Fleet":
-        """Build the fleet from plain arrays. `xy_km` (L, 2) is the air point of each landing row in km, `pt` (L,) its
-        cost-table point. The aircraft arrays have the shape (H,). `start_row` is the landing row of each start place.
-        `ref_pts` are the cost-table points of the reference places (area.places) for the test of A11 in
-        `cut_points()`. With `ref_pts` None, the test uses the point of the first fuel place (toy worlds).
-        `second_row` is the switch of the second landing row (S5-8). `hold_at_booking` is the switch "the budget test of
-        a flight in pays the hold of J8 too" (off: E31d E4)."""
+        """Build the fleet from plain arrays. `xy_km` (L, 2) is the air point of each landing row in km, `pt`
+        (L,) its cost-table point. The aircraft arrays have the shape (H,). `start_row` is the landing row of
+        each start place. `ref_pts` are the cost-table points of the reference places (area.places) for the
+        test of A11 in `cut_points()`. With `ref_pts` None, the test uses the point of the first fuel place
+        (toy worlds). `second_row` is the switch of the second landing row (S5-8). `hold_at_booking` is the
+        switch "the budget test of a flight in pays the hold of J8 too" (off: E31d E4)."""
         self = object.__new__(cls)
         xy = np.asarray(xy_km, dtype="float64").reshape(-1, 2)
         self.L = L = len(xy)
@@ -149,13 +142,7 @@ class Fleet:
         return self
 
     def load_check(self, verbose: bool = True) -> dict:
-        """A01 rule 12, with the checks of findings 6, 7 and 27 of the plan review.
-
-        It returns the dictionary {"pairs": [(h, a, b), ...], "zero_distance": [(a, b), ...], "few_seats": [h, ...]}.
-        "pairs" are the pairs that a full tank cannot serve, "zero_distance" are the pairs of different landing rows
-        at one position (no job exists between them), "few_seats" are the aircraft with fewer seats than one team.
-        It stops if H > 0 and F = 0, or if no aircraft has the seats for one team. The builder already stops if an
-        aircraft does not start at a landing row."""
+        """A01 rule 12, with the checks of findings 6, 7 and 27 of the plan review."""
         H, L = self.H, self.L
         if H and self.F == 0:
             raise SystemExit("STOP: the world has aircraft and no fuel place")
@@ -179,12 +166,7 @@ class Fleet:
 
 
 def fleet_from_places(values: dict, place, ref_pts=None) -> Fleet:
-    """Build the fleet from the values of `world_values()` and the place table (appendix B of the step 1 plan).
-
-    `place` is a DataFrame or a dictionary of columns with `place_id`, `cost_row`, `x_km`, `y_km`, `is_landing`,
-    `is_fuel` and `in_main_world`. A row is a landing row if `is_landing` is true and `in_main_world` is true, or if
-    the switch M3 (`places.use_rows_outside_main_world`) is on. The landing rows keep the sequence of the place table.
-    `ref_pts` are the cost-table points of the reference places (see `Fleet.from_arrays`)."""
+    """Build the fleet from the values of `world_values()` and the place table (appendix B of the step 1 plan)."""
     col = lambda name: np.asarray(place[name])
     keep = col("is_landing").astype(bool)
     if not values["use_rows_outside_main_world"]:
@@ -209,13 +191,7 @@ def fleet_from_places(values: dict, place, ref_pts=None) -> Fleet:
 
 def fleet_from_area(area) -> Fleet:
     """Build the fleet of a loaded area: `area.world` (the world file), `area.place` (the place table) and
-    `area.places` (the cost-table points of the reference places, for the test of A11 of E31 J8).
-
-    A landing row of `area.landing` with no landing row in the place table (the 56 rows of E31 J3, which come from
-    points.parquet of the table folder, src/world.py `points_file_arrays`) is a landing row of the fleet too: no fuel,
-    in the main world, its air point at `area.point_xy_km`, its name from `area.point_ids`. These rows follow the rows
-    of the place table in the sequence of their cost-table points, as in the engine of step 4 (results/world_build/
-    step4/inputs.py, `real_world`)."""
+    `area.places` (the cost-table points of the reference places, for the test of A11 of E31 J8)."""
     values = world_values(area.world)
     place = area.place
     landing = getattr(area, "landing", None)
@@ -245,17 +221,7 @@ def fleet_from_area(area) -> Fleet:
 # ---------------------------------------------------------------------------------------------------------------
 
 def flight_table(fleet: Fleet, cost_one: np.ndarray, n_wards: int) -> dict:
-    """The static table of H-S5 for one road state `cost_one` (P, P) and each aircraft type.
-
-    For the pick-up row a and the ward j, the landing row `fly_b` is the row with the shortest flight leg among the
-    rows within the tolerance of the lowest sum "flight leg + stop at the landing row + ground trip" (stage 1 of the
-    two-stage tie rule, E30c C6). A landing row equal to a, or at the same position as a, is no job. A ward that no
-    landing row reaches by ground gets an infinite `tail`, `leg` and `need`. Each array has the shape (T, L, N).
-    `hold` is the hold of E31 J8 for a ward with no ground path from the reference places (0 for each other ward), with
-    the aircraft type of the flight, and `leg_b` is the amount of the budget test of the leg: `leg` (E31d E4), or
-    `leg` + `hold` with the switch `fleet.hold_at_booking`.
-    With `fleet.second_row` (S5-8) the table also has the second landing row (keys of TABLE_KEYS2, see the module
-    text), and `need_lo` and `leg_lo` are the minimum over the two rows."""
+    """The static table of H-S5 for one road state `cost_one` (P, P) and each aircraft type."""
     T, L, N = fleet.T, fleet.L, int(n_wards)
     two = bool(getattr(fleet, "second_row", False))
     if two:
@@ -373,11 +339,8 @@ def reference_points(fleet: Fleet) -> np.ndarray:
 
 
 def cut_points(fleet: Fleet, cost: np.ndarray) -> np.ndarray:
-    """E31 J8: true for each point that no reference place reaches on the ground (the test of A11), shape (..., P)
-    for `cost` (..., P, P).
-
-    A team at such a point is in a piece with no ground path, and only a flight takes it out. The result is false
-    everywhere if the world has no aircraft, no fuel place, or the switch `hold_out` is off."""
+    """E31 J8: true for each point that no reference place reaches on the ground (the test of A11), shape (...,
+    P) for `cost` (..., P, P)."""
     cost = np.asarray(cost)
     if not (fleet.hold_out and fleet.H and fleet.F):
         return np.zeros(cost.shape[:-1], dtype=bool)
@@ -423,10 +386,8 @@ _FIELD = {name: (group, dtype, fill, extra) for name, group, dtype, fill, extra 
 
 
 class HeliState:
-    """The batch state of the helicopters, of the budget, of the booked jobs and of the rides (plan, section 3.3).
-
-    `STATE_FIELDS` is the one list of the arrays. `__init__`, `grow()` and `take()` use it, and `MultiCampaign.copies()`
-    of change C5 must use it too."""
+    """The batch state of the helicopters, of the budget, of the booked jobs and of the rides (plan, section
+    3.3)."""
 
     def __init__(self, fleet: Fleet, B: int, hh_start, J: int = 32, Rc: int = 64, C: int = None):
         """`C` is the column count of the team list of a job. The default is `fleet.C` (the seats over the persons of
@@ -487,30 +448,10 @@ class HeliState:
         return self.hh_left[rows] - self.hh_hold[rows]
 
 
-def reserved_hours(fleet: Fleet, state: HeliState, now) -> np.ndarray:
-    """The helicopter hours of the booked legs that did not depart at hour `now` (B,), from the job table.
-
-    The leg to a fuel place departs at `job_s`. The empty leg departs at `job_s`, or after the refuel. The leg with
-    the teams departs at `job_D`."""
-    now = np.broadcast_to(np.asarray(now, dtype="float64"), (state.B,))[:, None]
-    used = np.arange(state.J)[None] < state.job_n[:, None]
-    k = np.maximum(state.job_k, 0).astype("int64")
-    via = state.job_k >= 0
-    dep_empty = state.job_s + np.where(via, state.job_air[..., 2] + fleet.refuel[k], 0.0)
-    part = (state.job_air[..., 2] * (state.job_s > now) + state.job_air[..., 1] * (dep_empty > now)
-            + state.job_air[..., 0] * (state.job_D > now))
-    return (part * used).sum(axis=1)
 
 
 def columns(fleet: Fleet, state: HeliState, rows, now, to_a, persons=None, live=None, limit=None) -> dict:
-    """The values for each helicopter and each pick-up row (plan, section 4.2), for the team that decides.
-
-    `rows` (n,) are campaigns of `state`, `now` (n,) is the hour of the decision, `to_a` (n, L) are the ground hours
-    from the team to each landing row, `persons` (n,) the persons of the team. The arrays of the result have the shape
-    (n, H, L) if no shape is given. A helicopter that did not start, that has too few seats, or a campaign that is not
-    live, gets the slack -inf, thus no new job. `limit` (n,) is the booking limit of S5-7 (None or inf: no limit). A
-    pick-up row whose boarding starts more than `limit` hours after `now` gets the budget -inf (`bud_d`, `bud_v`), thus
-    no new job. `bud_d0` and `bud_v0` are the budgets with no limit (for the request counters)."""
+    """The values for each helicopter and each pick-up row (plan, section 4.2), for the team that decides."""
     rows = np.asarray(rows)
     n, H, L = len(rows), fleet.H, fleet.L
     now = np.asarray(now, dtype="float64").reshape(n)
@@ -574,19 +515,7 @@ def columns(fleet: Fleet, state: HeliState, rows, now, to_a, persons=None, live=
 
 
 def search(fleet: Fleet, tabs: dict, cols: dict, tie_form: str = "auto", few_ties_share: float = 0.05) -> dict:
-    """The search of the pick-up row of each new job (H-S5, plan, sections 4.3 and 4.4).
-
-    `tabs` has the batch tables of the campaigns of `cols` (first axis n). The loop over the pick-up rows compares the
-    arrivals in float32. The fuel and budget tests use the float64 tables, so the classification of a pair is exact.
-    The tie rule (stage 2 of the two-stage rule): of the rows within the tolerance of the best arrival, take the row
-    with the fewest helicopter hours, then the lowest row number. `tie_form` is "auto", "few" (gather the tied pairs)
-    or "many" (a second loop over the tied wards). The two forms give the same rows.
-
-    With the second landing row (S5-8, the keys of TABLE_KEYS2 in `tabs`) the candidate of a pick-up row is its first
-    landing row if that row passes the fuel and budget tests, else its second landing row if that row passes them.
-
-    It returns `a` (n, H, N) int64, `found` (n, H, N) bool, `row2` (n, H, N) bool (the selected pick-up row uses its
-    second landing row), and the counts of the passes and of the ties."""
+    """The search of the pick-up row of each new job (H-S5, plan, sections 4.3 and 4.4)."""
     n, H, L = len(cols["rows"]), fleet.H, fleet.L
     N = tabs["tail"].shape[-1]
     two = "need2" in tabs
@@ -705,13 +634,7 @@ def search(fleet: Fleet, tabs: dict, cols: dict, tie_form: str = "auto", few_tie
 
 
 def job_hours(fleet: Fleet, state: HeliState, rows, h, a, b, via, k, now, to_a_sel, cost_b_j) -> dict:
-    """The hours, the fuel and the helicopter hours of one new job, in float64 (A01 rule 9).
-
-    `options_batch()` and `book_new()` call this one function, and A15 will call it for its deadline test. Each
-    argument is an array, and the arrays broadcast to one shape. `via` is true for a job through the fuel row `k`.
-    The result: R (team at a), s (start of the job), A, S, D, Z, E, W, wait, the three parts of the air hours
-    (leg with the teams, empty leg to the pick-up row, leg to the fuel row), hh, and the fuel before the job, at a,
-    at the landing and after a refuel at the landing row."""
+    """The hours, the fuel and the helicopter hours of one new job, in float64 (A01 rule 9)."""
     rows, h, a, b, via, k, now, to_a_sel, cost_b_j = np.broadcast_arrays(
         np.asarray(rows), np.asarray(h), np.asarray(a), np.asarray(b), np.asarray(via, dtype=bool), np.asarray(k),
         np.asarray(now, dtype="float64"), np.asarray(to_a_sel, dtype="float64"), np.asarray(cost_b_j, dtype="float64"))
@@ -746,10 +669,7 @@ def _job_hours(fleet, state, rows, h, a, b, via, k, now, to_a_sel, cost_b_j) -> 
 
 
 def join_options(fleet: Fleet, state: HeliState, cost: np.ndarray, rows, now, team_pos, persons, n_wards: int) -> dict:
-    """The join of the last booked job of each helicopter (A02 rules 3, 8 and 9; plan, section 4.5).
-
-    It returns `exists` (n, H), `R` (n, H), `W` (n, H, N) (infinite where the join does not exist) and `wait` (n, H).
-    With the switch `standard_behaviours.shared_flights` false (S5-4), no join exists."""
+    """The join of the last booked job of each helicopter (A02 rules 3, 8 and 9; plan, section 4.5)."""
     rows = np.asarray(rows)
     n, H, N = len(rows), fleet.H, int(n_wards)
     now = np.asarray(now, dtype="float64").reshape(n)
@@ -765,12 +685,7 @@ def join_options(fleet: Fleet, state: HeliState, cost: np.ndarray, rows, now, te
 
 
 def standard_transport(Q: dict, min_saving, tol: float) -> tuple:
-    """H-S2, then H-S1 (plan, section 4.6). It returns (best_flight, std), each (B, N) int8.
-
-    H-S2: of the flight options that are `ok`, the options within `tol` of the earliest arrival, then the fewest
-    helicopter hours, then the lowest helicopter number, with a join before a new job of the same helicopter.
-    H-S1: fly if the flight saves `min_saving` hours or more against the ground trip, or if the ground trip is not
-    `ok` (open point 3 of the plan)."""
+    """H-S2, then H-S1 (plan, section 4.6). It returns (best_flight, std), each (B, N) int8."""
     W, ok, hh = Q["W"], Q["ok"], Q["hh"]
     B, X, N = W.shape
     H = (X - 1) // 2
@@ -797,17 +712,7 @@ def standard_transport(Q: dict, min_saving, tol: float) -> tuple:
 def options_batch(fleet: Fleet, tabs: dict, state: HeliState, cost: np.ndarray, now, team_pos, persons, survey,
                   T_hours, open_mask, live=None, min_saving=0.0, extra_mask=None, tie_form: str = "auto",
                   cut=None, limit=None) -> dict:
-    """The quote of each option for each ward, for one batch with no campaign object (plan, section 4).
-
-    `cost` (B, P, P) are the ground hours of each campaign, `tabs` the batch tables (B, T, L, N), `now`, `team_pos`
-    and `persons` (B,) describe the team that decides. `survey` (N,) or (B, N) are the survey hours, `T_hours` the
-    hours of a team, `open_mask` (B, N) the open wards, `live` (B,) the live campaigns. `extra_mask` is the order mask
-    of S5-3 ((B, N) or (B, 1 + 2H, N)), `None` in study 1. `cut` (B, P) are the points with no ground path from the
-    reference places (`cut_points()`): a join into such a ward must leave the hold of J8 in the budget. With `cut` None,
-    the function computes it from `cost`. The result is the dictionary Q of section 4.1, with two more keys: `hold`
-    (B, 1 + 2H, N), the hold that the team takes with each option (0 for the ground trip, J8), and `join_exists` (B, H),
-    the join before the hold test, the mask and the fit (for the request counters of section 6). `limit` (B,) is the
-    booking limit of S5-7 (None: no limit). The key `row2` (B, H, N) marks a new job with the second landing row (S5-8)."""
+    """The quote of each option for each ward, for one batch with no campaign object (plan, section 4)."""
     B, H = state.B, fleet.H
     N = tabs["tail"].shape[-1]
     rows = np.arange(B)
@@ -922,16 +827,7 @@ def direct_fuel_test(fleet: Fleet, h, q, u, a, b) -> np.ndarray:
 
 def book_new(fleet: Fleet, state: HeliState, rows, h, a, b, via, k, now, team, ward, team_from, to_a_sel, cost_b_j,
              quote_W, persons, quote_hh=None, hold=0.0, row2=False) -> dict:
-    """Book a new job for the campaigns `rows` (each one at most once), plan, section 5.1, item 4.
-
-    It stops with `RuntimeError` if the arrival differs from the quote by more than 1e-9 hours, if `quote_hh` is given
-    and the helicopter hours differ from it by more than 1e-9, if the booking is before the start hour of the aircraft,
-    if the persons are more than the seats, if the budget does not pay the job, or if the fuel test fails. The fuel
-    test (review findings 1 and 2): a direct job must pass `direct_fuel_test()`, a job through a fuel place must fail
-    it (H-S3), and the helicopter must reach the fuel row k with the reserve. `hold` is the hold of E31 J8 that the
-    team takes with the job: the budget must pay the job and the hold. `row2` marks a job with the second landing row
-    of S5-8 (a report value only). It returns the result of `job_hours()` with the key `job` (the index of the new
-    job)."""
+    """Book a new job for the campaigns `rows` (each one at most once), plan, section 5.1, item 4."""
     rows = np.asarray(rows, dtype="int64")
     if len(rows) == 0:
         return {"job": np.zeros(0, dtype="int64")}
@@ -1038,15 +934,8 @@ def book_join(fleet: Fleet, state: HeliState, rows, h, now, team, ward, team_fro
 
 
 def audit(fleet: Fleet, state: HeliState, T, persons=None, start=None) -> list:
-    """The checks T6 to T9 of the plan (section 7) on the job table and the ride table. It returns a list of failures.
-
-    `T` is the hours of a team (scalar or (B,)). `persons` (B, K) are the persons of each team, the world value if
-    `None`. The checks: the jobs of one helicopter do not overlap and follow rule 9 (T6), the fuel (T7), the air hours
-    (T8), and the seats and the joins (T9). A job ends before the hours of its teams end, and no booking is before the
-    start hour of its aircraft. T7 also checks the empty leg to each pick-up row and the rule H-S3 of a job through a
-    fuel place (review findings 1 and 2). `start` is a dictionary with
-    the arrays `h_pos`, `h_free` and `h_fuel` (B, H) of the state before the first job. If it is `None`, each
-    helicopter starts at its start row and its start hour with a full tank."""
+    """The checks T6 to T9 of the plan (section 7) on the job table and the ride table. It returns a list of
+    failures."""
     fail = []
     T = np.broadcast_to(np.asarray(T, dtype="float64"), (state.B,))
     tol = 1e-9
@@ -1158,17 +1047,7 @@ def ideal_arrival(fleet: Fleet, tabs: dict, rows, to_a, ward, now) -> np.ndarray
 
 
 def count_requests(fleet: Fleet, tabs: dict, state: HeliState, Q: dict, rows, ward, x) -> dict:
-    """Add one decision of each campaign `rows` (team of Q, ward `ward`, transport `x`) to the request counters.
-
-    A decision is a request if the world has an aircraft and the ideal flight arrives before the ground trip. A request
-    is offered if one flight option of the ward is `ok`, served if the team takes a flight, and shared if the flight is
-    a join. A request that is not offered gets one reason, in this order: `no_aircraft` (no aircraft started that has
-    the seats for the persons of the team), `slow`
-    (a new job is valid, or a join exists, and the mask, the hold or the hours of the team remove it), `limit` (a pair
-    passes the fuel and budget tests, and the booking limit of S5-7 removes each such pair), `budget` (a
-    pair passes a fuel test, and no pair passes the budget test), `fuel` (no helicopter passes a fuel test). Thus
-    requests = offered + refused and offered = served + declined. The tests use the first and the second landing row
-    (S5-8). It returns the boolean arrays of the decision."""
+    """Add one decision of each campaign `rows` (team of Q, ward `ward`, transport `x`) to the request counters."""
     rows, ward, x = (np.asarray(v).astype("int64") for v in (rows, ward, x))
     n, H = len(rows), fleet.H
     out = {key: np.zeros(n, dtype=bool) for key in ("request", "offered", "served", "shared", "no_aircraft", "slow",
@@ -1277,16 +1156,3 @@ def report(fleet: Fleet, state: HeliState, i: int, T: float) -> dict:
 # ---------------------------------------------------------------------------------------------------------------
 # ---------------------------------------------------------------------------------------------------------------
 
-def believed_hours(draws: np.ndarray, no_path_hours: float = 50.0) -> np.ndarray:
-    """The believed ground hours of the static table of H-S5 (E31 J8) from the draws of the road model (D, ..., P).
-
-    The value is the mean of the hours over the draws with a ground path, plus the chance of no ground path times
-    `no_path_hours` (50 h, the value of E30c C1). A pair with no ground path in each draw stays infinite. In study 1 the
-    teams know the road state, so the one draw is the true table and the result equals it. Step 10 gives the draws of
-    the belief."""
-    d = np.asarray(draws, dtype="float64")
-    fin = np.isfinite(d)
-    n_fin = fin.sum(axis=0)
-    p_none = 1.0 - n_fin / d.shape[0]
-    mean = np.where(fin, d, 0.0).sum(axis=0) / np.maximum(n_fin, 1)
-    return np.where(n_fin > 0, mean + p_none * float(no_path_hours), INF)

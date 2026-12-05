@@ -35,13 +35,7 @@ _BASE = None
 
 
 def piece_joins(xy: np.ndarray, part: np.ndarray, gap_m: float) -> pd.DataFrame:
-    """Walking links that join the loose pieces of the network to their nearest neighbours (E13).
-
-    In each round, each piece that is not the largest one looks for the nearest node of another piece.
-    When the gap is `gap_m` or less, the two pieces join through one link. The links of a round apply in
-    the sequence of their gap, and a link applies only when its two pieces are still separate. The rounds
-    stop when a round adds no link. Columns of the result: a, b (node rows), m (gap in metres).
-    """
+    """Walking links that join the loose pieces of the network to their nearest neighbours (E13)."""
     from scipy.spatial import cKDTree
     tree = cKDTree(xy)
     comp = part.copy()

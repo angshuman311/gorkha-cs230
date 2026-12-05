@@ -43,10 +43,7 @@ def precision(m: np.ndarray, n: np.ndarray, surveyed: np.ndarray) -> np.ndarray:
 
 
 def observe(rng, y: np.ndarray, n: np.ndarray, m: np.ndarray) -> np.ndarray:
-    """The surveyed share of each ward for the sample sizes m (0 = exact). y, m: (B, N). n: (N,).
-
-    The ward has n houses and round(y * n) damaged houses. The survey inspects m houses without replacement.
-    k of them are damaged (hypergeometric). The surveyed share is k / m. An exact survey returns y."""
+    """The surveyed share of each ward for the sample sizes m (0 = exact). y, m: (B, N). n: (N,)."""
     n = np.broadcast_to(np.round(n).astype("int64"), y.shape)
     m = np.minimum(np.asarray(m, dtype="int64"), n)
     exact = (m <= 0) | (m >= n)
@@ -57,11 +54,7 @@ def observe(rng, y: np.ndarray, n: np.ndarray, m: np.ndarray) -> np.ndarray:
 
 
 def draw_sizes(rng, shape: tuple) -> np.ndarray:
-    """Random sample sizes (B, N) for training. 0 = exact.
-
-    A ward is exact with the probability EXACT_SHARE. The other wards get a log-uniform size from M_LOW to M_HIGH.
-    With the probability COMMON_M_SHARE, all wards of a task get the size of the first draw of that task
-    (a campaign with one fixed sample size)."""
+    """Random sample sizes (B, N) for training. 0 = exact."""
     b, n = shape
     size = np.exp(rng.uniform(math.log(M_LOW), math.log(M_HIGH), size=shape)).round().astype("int64")
     size[rng.random(shape) < EXACT_SHARE] = 0
@@ -213,14 +206,8 @@ def load_model(path=None) -> TNPNoise:
 
 
 class NoiseBelief:
-    """The estimate of the map from sample surveys. The call shape is that of world.belief plus the sample sizes.
-
-    belief(y_obs, known, m) -> (mean, std), each (B, N), torch tensors on the device of y_obs.
-      y_obs  (B, N) float: the surveyed share of each known ward (k / m). The other values are not read.
-      known  (B, N) bool:  the wards with a survey.
-      m      (B, N) int:   the sample size of each known ward. 0 (or m >= n) means an exact survey.
-    A ward with an exact survey gets mean = y_obs and std = 0, as today. A ward with a sample survey gets the
-    estimate of the model for its TRUE share, which differs from y_obs."""
+    """The estimate of the map from sample surveys. The call shape is that of world.belief plus the sample
+    sizes."""
 
     def __init__(self, x, n, model: TNPNoise = None):
         self.model = model or load_model()

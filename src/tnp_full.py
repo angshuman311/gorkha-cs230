@@ -39,11 +39,7 @@ def batch(area, maps: np.ndarray, map_idx, masks: np.ndarray) -> dict:
 
 
 def random_masks(rng, count: int, n: int, small_share: float = 0.0, small_max: int = 0) -> np.ndarray:
-    """Surveyed wards: a random number from 0 to the maximum share, chosen uniformly.
-
-    With the probability `small_share`, the number is uniform from 0 to `small_max` instead (version 2).
-    With the defaults, the draws are the same as in version 1.
-    """
+    """Surveyed wards: a random number from 0 to the maximum share, chosen uniformly."""
     masks = np.zeros((count, n), dtype=bool)
     for i in range(count):
         size = rng.integers(0, int(M["tnp_max_context_share"] * n) + 1)

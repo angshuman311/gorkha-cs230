@@ -129,11 +129,7 @@ class Campaign:
         return self.e_last
 
     def step(self, action: np.ndarray) -> np.ndarray:
-        """Travel to the chosen ward and survey it. A campaign without a feasible action ends.
-
-        `action` has the position of the chosen ward for each campaign. The value is not used for
-        a campaign that has no feasible action. Returns the reward of the step.
-        """
+        """Travel to the chosen ward and survey it. A campaign without a feasible action ends."""
         ok = self.feasible()
         active = ok.any(axis=1)
         rows = np.nonzero(active)[0]

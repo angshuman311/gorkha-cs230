@@ -77,10 +77,7 @@ def val_pairs(count: int = 36) -> list:
 
 
 def make_rule(theta: dict, world, variant: dict = None):
-    """The rule object for the constants `theta`. `variant` selects a code variant of the red team pass.
-
-    variant {"cprice": c} adds c hours to each flight for each flight hour of its job, in the quote that the
-    rule reads. The permitted options and the booked hours do not change."""
+    """The rule object for the constants `theta`. `variant` selects a code variant of the red team pass."""
     import heli
     import greedy as GR
     if not variant:
@@ -112,10 +109,7 @@ def make_rule(theta: dict, world, variant: dict = None):
 
 
 def evaluate(world, teams: int, theta: dict, pairs: list, wards=None, variant: dict = None) -> dict:
-    """Run the campaigns `pairs` as one batch with the rule `theta` and score them.
-
-    Returns S and the four score terms (B,), plus decisions, flights, surveys, missed blocks, flown hours (B,)
-    and the seconds of each part."""
+    """Run the campaigns `pairs` as one batch with the rule `theta` and score them."""
     import campaign as SIM
     import surveys as SV
     import campaign_loop as LP

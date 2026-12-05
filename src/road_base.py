@@ -103,9 +103,9 @@ class Roads:
     def report_numbers(self, kind: str, k: int, alpha: float, draw: int = 0) -> np.ndarray:
         """The numbers of the landslides in the report. A landslide keeps its true number with the chance alpha.
         Else it gets a new number. One stream gives the keep draw and the new number for each value of alpha.
-        Thus a landslide with a new number at alpha 0.8 also has that number at alpha 0.6.
-        `draw` selects the report of one true state. Draw 0 is the stream [seed, word, k, 2]. A draw d above 0
-        uses the stream [seed, word, k, 2, d] (surprise world, a new report for each training instance)."""
+        Thus a landslide with a new number at alpha 0.8 also has that number at alpha 0.6. `draw` selects the
+        report of one true state. Draw 0 is the stream [seed, word, k, 2]. A draw d above 0 uses the stream
+        [seed, word, k, 2, d] (surprise world, a new report for each training instance)."""
         if not 0.0 <= float(alpha) <= 1.0:
             raise ValueError("alpha must be in 0 to 1")
         if int(draw) < 0:
@@ -130,12 +130,6 @@ class Roads:
         np.multiply.at(open_chance, self.pair_sec, 1.0 - self.pair_p)
         return 1.0 - open_chance
 
-    def landslide_chance(self) -> tuple:
-        """The landslides on a road, and for each one the chance that it blocks one section or more."""
-        poly, inv = np.unique(self.pair_poly, return_inverse=True)
-        p = np.zeros(len(poly))
-        np.maximum.at(p, inv, self.pair_p)
-        return poly, p
 
     def states(self) -> list:
         """Each road state of the world file as (kind, k)."""

@@ -84,11 +84,7 @@ def planner():
 
 
 def start(threads: int = 8):
-    """Start one process of the pretest. Returns (P, multi, world).
-
-    `world` is a BaseWorld object with each constant of the tuned rule at 0 (rule S), if src/rule_base.py is present.
-    If that file is absent, `world` is a small subclass of P.World with the method set_view only.
-    A second call returns the same objects."""
+    """Start one process of the pretest. Returns (P, multi, world)."""
     multi, _ = start_area()
     P = planner()
     import torch

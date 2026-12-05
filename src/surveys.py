@@ -44,12 +44,7 @@ def _seed_list(seed) -> list:
 
 
 def sample_share(rng, share, houses, m) -> np.ndarray:
-    """The share of a sample of each ward. `share`, `houses` and `m` have the shape (N,). Returns float64 (N,).
-
-    The ward has n houses, and round(share x n) of them have the property. The survey inspects m of the n
-    houses without replacement, and k of them have the property (hypergeometric). The result is k / m.
-    A ward with m >= n has an exact survey, and the result is `share`. A ward with m <= 0 is exact too.
-    This is the draw of map_model.observe, with a float64 result (the test compares the two)."""
+    """The share of a sample of each ward. `share`, `houses` and `m` have the shape (N,). Returns float64 (N,)."""
     share = np.asarray(share, dtype="float64")
     n = np.broadcast_to(np.round(np.asarray(houses, dtype="float64")).astype("int64"), share.shape)
     m = np.minimum(np.broadcast_to(np.asarray(m, dtype="int64"), share.shape), n)
@@ -62,12 +57,7 @@ def sample_share(rng, share, houses, m) -> np.ndarray:
 
 
 def draw_samples(y, s_true, houses, seed, sample=None) -> tuple:
-    """The survey samples of one campaign. Returns (y_obs, s_obs, m), each of the shape (N,).
-
-    y and s_true are the true damage share and the true unsafe share of each ward. `houses` is the house count.
-    `sample` is the sample size of each ward. None gives m = min(20, houses) (rule S2, orders fix 8).
-    The damage sample uses the generator with the seed [*seed, 0]. The unsafe sample uses [*seed, 1].
-    A change of y thus does not change the unsafe sample."""
+    """The survey samples of one campaign. Returns (y_obs, s_obs, m), each of the shape (N,)."""
     y, s_true = np.asarray(y, dtype="float64"), np.asarray(s_true, dtype="float64")
     assert y.ndim == 1 and y.shape == s_true.shape
     m = ST.sample_size(houses) if sample is None else np.asarray(sample, dtype="int64")
@@ -83,11 +73,7 @@ def draw_samples(y, s_true, houses, seed, sample=None) -> tuple:
 
 
 class Info(WD.Info):
-    """The ward data of a batch of B campaigns of the 
-
-    Known arrays are p, v, s_known, sample (N,) and v_m (municipalities,).
-    Hidden arrays are y, s_true, arrival, r, y_obs and s_obs (B, N). The names are in HIDDEN.
-    A planner must call view() and must not read a hidden array. The score reads y and s_true."""
+    """The ward data of a batch of B campaigns of the"""
 
     def __init__(self, wards: Wards, y, s_true, arrival, r, y_obs, s_obs, sample):
         super().__init__(wards, y, s_true, arrival, r)
@@ -106,15 +92,7 @@ class Info(WD.Info):
         return done_at <= now[:, None] + EPS
 
     def view(self, now, done_at, handed_at=None) -> dict:
-        """The data that the planner has at the hour `now` (one number, or one number for each campaign).
-
-        known is done_at <= now. A ward in progress and a ward with no claim are not known (rule S6).
-        y and s are the sample shares y_obs and s_obs of each known ward, and NaN on each other ward.
-        They are estimates of the ward shares, not the true shares (rule S5).
-        has_report is true for a ward with arrival <= now that is not known. r and arrival have a value only
-        there. The planner thus has the phone report of a ward until the survey of the ward ends (rule U3).
-        sample is the sample size of each ward (N,). The other keys are the keys of the 
-        the campaign world has no hand-in. A call with handed_at stops."""
+        """The data that the planner has at the hour `now` (one number, or one number for each campaign)."""
         if handed_at is not None:
             raise SystemExit("STOP. the campaign world has no hand-in (rule S6). Info.view takes no handed_at")
         known = self.known(now, done_at)
@@ -140,11 +118,7 @@ class Info(WD.Info):
 
 
 def make_info(area, y, unsafe_rows, phone_seeds, sample_seeds, wards: Wards = None, kind: str = "train") -> Info:
-    """The Info of B campaigns with the damage maps y (B, N).
-
-    unsafe_rows (B,) are rows of unsafe_maps.npy. phone_seeds and sample_seeds hold one seed for each campaign.
-    The sample size is area.sample if the area has it (settings), and min(20, houses) if not.
-    An unsafe row from 900 up is a test row. The function stops on such a row unless kind is "test"."""
+    """The Info of B campaigns with the damage maps y (B, N)."""
     wards = load_wards(area) if wards is None else wards
     y = np.asarray(y, dtype="float64")
     rows = [int(r) for r in unsafe_rows]
@@ -163,10 +137,7 @@ def make_info(area, y, unsafe_rows, phone_seeds, sample_seeds, wards: Wards = No
 
 
 def info_for(area, pairs, y, wards: Wards = None) -> Info:
-    """The Info of the campaigns `pairs` (validation map, road state) with the damage maps y (B, N).
-
-    The unsafe row is the map index + 500 (a validation row). The phone seed is [20261121, map index].
-    The sample seed is [20261125, map index]."""
+    """The Info of the campaigns `pairs` (validation map, road state) with the damage maps y (B, N)."""
     maps = [int(m) for m, _ in pairs]
     return make_info(area, y, [WD.unsafe_row(m) for m in maps], [phone_seed(m) for m in maps],
                      [sample_seed(m) for m in maps], wards, kind="train")

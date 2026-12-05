@@ -29,10 +29,7 @@ def sample_precision(houses, sample) -> np.ndarray:
 
 
 class World(RB.BaseWorld):
-    """rule_base.BaseWorld with the map model for sample surveys (tnp_map.pt).
-
-    World(theta) loads the model. World(theta, like=world) makes a second object that shares the model, the
-    area and each cache of `world`."""
+    """rule_base.BaseWorld with the map model for sample surveys (tnp_map.pt)."""
 
     def __init__(self, theta: dict = None, like=None, **kw):
         if like is not None:
@@ -86,10 +83,7 @@ class World(RB.BaseWorld):
 
     @torch.no_grad()
     def belief(self, y_obs: torch.Tensor, known: torch.Tensor) -> tuple:
-        """The same estimate as belief_reference() with less work. The same weights and the same mathematics.
-
-        This is the fast path of planner.World.belief with the input channel `prec`. The function gathers the
-        surveyed wards of each map first. The attention table then has (count of surveyed wards) columns."""
+        """The same estimate as belief_reference() with less work. The same weights and the same mathematics."""
         model = self.model
         y, known, prec = self._tokens(y_obs, known)
         b, n = known.shape

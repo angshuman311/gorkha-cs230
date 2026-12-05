@@ -44,10 +44,7 @@ def _get(world: dict, key: str, default=_REQUIRED):
 
 
 def _resolve(path, root: Path, search=()) -> str:
-    """Absolute path of a file of the world. A relative path is relative to the project root.
-
-    The folders of `search` come first. A staging copy uses them for its own world tables.
-    """
+    """Absolute path of a file of the world. A relative path is relative to the project root."""
     p = Path(str(path))
     if p.is_absolute():
         return str(p)
@@ -102,12 +99,7 @@ def read_curves(path: str) -> tuple:
 
 
 def table_params(world: dict, root=None, seed=None, search=()) -> dict:
-    """The flat parameter dictionary of the build, from the plain dictionary of a world file (format 2).
-
-    This adapter is the only reader of the key names of the world file (appendix A of the step 1 plan). After
-    step 1 it reads the world object of src/world.py in the same way. `seed` is the key `seed` of config.yaml
-    (rule 5 of appendix A). If it is None, the adapter reads config.yaml of the project root.
-    """
+    """The flat parameter dictionary of the build, from the plain dictionary of a world file (format 2)."""
     root = Path(root) if root is not None else ROOT
     if hasattr(world, "raw"):                         # a WorldSpec of src/world.py: its parsed file after the overrides
         world = world.raw
@@ -240,11 +232,7 @@ CLOSURE_KEYS = ("event_date", "deposit_states", "crew_bases", "clearing.setup_da
 
 
 def read_closure(world: dict, root, search=()) -> dict | None:
-    """The keys of the closure model of E31 (road_damage.closure), as one flat dictionary, or None.
-
-    Each key of CLOSURE_KEYS must exist and must have a source label in road_damage.closure.sources. The campaign
-    day of rule 4 is the number of days from event_date to clock.start_date (D6 of E30: day 21).
-    """
+    """The keys of the closure model of E31 (road_damage.closure), as one flat dictionary, or None."""
     import datetime as dt
     c = _get(world, "road_damage.closure", None)
     if not isinstance(c, dict) or not c.get("enabled", False):
@@ -321,11 +309,7 @@ _BASE_KEYS = ("crs", "network.edges_file", "network.nodes_file", "network.added_
 
 
 def params_hash(params: dict, keys=_BASE_KEYS) -> str:
-    """The hash of the base: the keys of _BASE_KEYS. A file key enters with the hash of its content (file_sha).
-
-    With the closure model the base also holds the landing rows of J3, which come from the belief draws. Thus the
-    hash then also holds the hash of the tables (each key that changes a draw).
-    """
+    """The hash of the base: the keys of _BASE_KEYS. A file key enters with the hash of its content (file_sha)."""
     sub = {k: _hash_value(k, params.get(k)) for k in keys}
     if params.get("road_damage.closure"):
         sub["_tables"] = tables_hash(params)
@@ -381,21 +365,14 @@ def _one_file_sha(p: Path) -> str:
 
 
 def tables_hash(params: dict) -> str:
-    """The hash of the parameters of the tables: each key of table_params except _NOT_IN_TABLES.
-
-    A file key enters with the hash of its content. Thus a change of each world value that changes a table (the
-    trail time factor, the near factor, the curves, the seed, the damage factors, an input file) changes the hash.
-    The build and verify compare this hash with the record of the folder (plan, sections 4.2 and 6.4).
-    """
+    """The hash of the parameters of the tables: each key of table_params except _NOT_IN_TABLES."""
     sub = {k: _hash_value(k, v) for k, v in params.items() if k not in _NOT_IN_TABLES}
     return hashlib.sha256(json.dumps(sub, sort_keys=True, default=str).encode()).hexdigest()
 
 
 def class_arrays(highway, params: dict) -> tuple:
-    """Vehicle flag, vehicle speed (km/h, NaN for a walking edge) and the flag "major damage curve" of each edge.
-
-    The function stops if a class of the edge file has no row in the class table, and names the class.
-    """
+    """Vehicle flag, vehicle speed (km/h, NaN for a walking edge) and the flag "major damage curve" of each
+    edge."""
     rows = {c["class"]: c for c in params["class_table"]}
     cls = pd.Series(np.asarray(highway, dtype=object))
     missing = sorted(set(cls.unique()) - set(rows))
@@ -428,10 +405,7 @@ _FACTS: dict = {}
 
 
 def _network_facts(params: dict) -> dict:
-    """The parts of the base that do not depend on the speeds: the edges, the pieces, the crossings, the links.
-
-    The result stays in the memory of the process for the same files, volume rule, near distance and gap.
-    """
+    """The parts of the base that do not depend on the speeds: the edges, the pieces, the crossings, the links."""
     key = json.dumps([params[k] for k in ("crs", "network.edges_file", "network.nodes_file", "road_damage.hazard_file",
                                           "road_damage.volume_a", "road_damage.volume_g", "road_damage.near_m",
                                           "walk.join_gap_m")] + [file_sha(params.get("network.added_edges_file"))])
@@ -522,13 +496,7 @@ def _network_facts(params: dict) -> dict:
 
 
 def add_edges(edges, path, crs) -> tuple:
-    """The edge table with the new edges of the road map repair (E31 J9, E31c G1), and the count of new edges.
-
-    The table `path` has one row for each new edge in one direction: u and v (node ids of the edge file), highway,
-    length_m and geometry_wkt (a line in the CRS of the world, from u to v). The result has the rows
-    [old edges of one direction, new edges, old reverse edges, new reverse edges], so the row number of each old edge
-    of the first half stays the same. A new edge needs no new node: each end must be a node of the edge file.
-    """
+    """The edge table with the new edges of the road map repair (E31 J9, E31c G1), and the count of new edges."""
     import geopandas as gpd
     import shapely
     t = pd.read_csv(path)
@@ -649,13 +617,7 @@ def _place_nodes(params: dict, f: dict, place_ids: list, edge_mask: np.ndarray) 
 
 
 def closure_base(params: dict, f: dict, vehicle_e: np.ndarray) -> dict:
-    """The fixed arrays of the closure model of E31 (part of base.npz).
-
-    - The bridges of rule 8: the edges of the flag file with a class mode of bridge_damage.modes. A bridge is one
-      group of connected flagged edges. Its hazard value is the largest value of the hazard field at the middle of its
-      edges (the larger of the grid files).
-    - The vehicle bases of rule 5 and the crew bases of rule 3: the nearest node of a vehicle edge to each place.
-    """
+    """The fixed arrays of the closure model of E31 (part of base.npz)."""
     from scipy.sparse import csr_matrix
     from scipy.sparse.csgraph import connected_components
     cl = params["road_damage.closure"]
@@ -719,10 +681,8 @@ def _roles(text: str) -> set:
 
 
 def build_points(params: dict, base: dict) -> pd.DataFrame:
-    """The points of a table: the units, then the own points of the places (group rule, appendix B of the step 1 plan).
-
-    It adds the snap of the state with no damage to `base` (point_node, point_snap_m, point_access_hours, point_xy).
-    """
+    """The points of a table: the units, then the own points of the places (group rule, appendix B of the step 1
+    plan)."""
     import geopandas as gpd
     crs = params["crs"]
     uid, gid = params["units.id"], params["units.group"]
@@ -884,12 +844,7 @@ def sample_states(rng, base: dict, params: dict, closure_rng=None) -> RoadState:
 # =====================================================================================================
 
 def sample_closures(rng, base: dict, params: dict, s_cross=None, u_cross=None, p_cross=None, extra_closed=None) -> Closures:
-    """The closures of one road state (E31). No closure model in the world: no closure.
-
-    `s_cross`, `u_cross` and `p_cross` are the state, the random number and the chances of each crossing of the damage
-    draw (rule 1: the same number of the polygon also decides rule 7). `rng` is the separate stream of the bridges
-    (seed [seed, set, k, 1]), so the damage draw does not change. A missing stream stops the build (review finding 10).
-    """
+    """The closures of one road state (E31). No closure model in the world: no closure."""
     if not params.get("road_damage.closure"):
         return Closures()
     if rng is None:
@@ -990,13 +945,7 @@ def closures_from_numbers(base: dict, params: dict, s_cross, u_cross, p_cross, u
 
 
 def apply_closures(h: np.ndarray, foot: np.ndarray, st: np.ndarray, state: RoadState, base: dict, params: dict) -> np.ndarray:
-    """The effect of the closures on the hours of each directed edge (E31 rules 5, 6 and 7 to 9).
-
-    A road with no vehicle (rule 5) or closed for a vehicle (rule 4): a team walks it. A damaged section keeps its foot
-    hours with the factor of its state (rule 6, already in `h` for the states 2 and 3). An edge with the state 0 or 1
-    gets the foot hours with the factor of its state (the factor crossed_none_factor on a crossed edge with no damage,
-    the limited factor) if they are higher than the hours of `h`. An edge closed for all gets infinite hours (it leaves the graph).
-    """
+    """The effect of the closures on the hours of each directed edge (E31 rules 5, 6 and 7 to 9)."""
     c = state.closures
     if c is None or c.empty():
         return h
@@ -1042,11 +991,7 @@ def ground_path_rows(pts: pd.DataFrame, role: str) -> np.ndarray:
 
 
 def fixed_landing_units(params: dict, base: dict, pts: pd.DataFrame) -> tuple:
-    """J3: the units with no ground path from the rows of ground_path_from_role in one belief draw or more.
-
-    The belief draws are road states of their own set (seed [seed, belief_seed_word, k], closure stream
-    [seed, belief_seed_word, k, 1]). They are never a true state. Returns the unit points and the count of each draw.
-    """
+    """J3: the units with no ground path from the rows of ground_path_from_role in one belief draw or more."""
     cl = params["road_damage.closure"]
     units = np.nonzero(pts["is_unit"].to_numpy(dtype=bool))[0]
     ref = ground_path_rows(pts, cl["ground_path_from_role"])
@@ -1145,11 +1090,7 @@ def graph(base: dict):
 
 
 def state_graph(base: dict, h: np.ndarray) -> tuple:
-    """The graph, the weight list and the snap of the points for the edge hours `h` of one state.
-
-    A point keeps its node of the network with no damage in each state (E31 rule 9; step 3 plan, S3-6 item 3). Thus a
-    point whose edges are all closed has no ground path. It does not move to another node.
-    """
+    """The graph, the weight list and the snap of the points for the edge hours `h` of one state."""
     import igraph
     keep = np.isfinite(h)
     node, access = base.get("point_node"), base.get("point_access_hours")
@@ -1215,13 +1156,7 @@ def path_hours(base: dict, h: np.ndarray, src_node: int, dst_node: int) -> tuple
 # =====================================================================================================
 
 def check_form(t: np.ndarray, pts: pd.DataFrame, access=None, max_units=0, expected_inf=None) -> dict:
-    """T10. The form of one raw table.
-
-    `max_units` is the permitted count of units with no ground path from the team start, or 'closures' (E31). With
-    'closures' the infinite entries must be exactly the entries of `expected_inf` (the two points are in two parts of
-    the network that the closed edges of the state cut apart). Thus each infinite entry has a cause in the closures, and
-    no entry across a cut is finite. The list of units with no ground path is printed in each case.
-    """
+    """T10. The form of one raw table."""
     P = len(pts)
     acc = pts["access_hours"].to_numpy() if access is None else np.asarray(access)
     off = ~np.eye(P, dtype=bool)
@@ -1251,13 +1186,7 @@ def check_form(t: np.ndarray, pts: pd.DataFrame, access=None, max_units=0, expec
 
 
 def check_landing(t: np.ndarray, pts: pd.DataFrame, max_rows=0, expected_inf=None) -> dict:
-    """T11. Each landing row has a ground path to each unit of its group (to each unit for a row with no unit).
-
-    Reading with the closures of E31 (review finding 12): in a state with no closure each landing row of the main world
-    must pass. With `max_rows` = 'closures' a landing row of the main world may have no ground path to a unit of its
-    group only where the closed edges of the state cut the two apart (`expected_inf`). A landing row of J3 is by design
-    in a part of the network that a belief draw cuts off, so the rule is necessary. The rows are listed in each case.
-    """
+    """T11. Each landing row has a ground path to each unit of its group (to each unit for a row with no unit)."""
     is_unit = pts["is_unit"].to_numpy()
     units = np.nonzero(is_unit)[0]
     group = pts["group"].to_numpy(dtype="float64", na_value=np.nan)
@@ -1489,13 +1418,7 @@ STAMP = "build_params.json"          # the parameter hash of each table of the f
 
 
 def check_folder(folder: Path, params: dict, h: str, rebuild: bool = False) -> None:
-    """Make sure that each table of the folder belongs to the parameters with the hash `h`.
-
-    The build skips a table that exists (to continue a stopped build). It may do so only if the stamp of the
-    folder has the same hash. If a table exists and the stamp has another hash (or no stamp exists), the build
-    stops. With `rebuild` it removes the old tables, their snap files, road_states.csv and manifest.json, and builds
-    again. The function writes the stamp with the hash `h` before the first table is built.
-    """
+    """Make sure that each table of the folder belongs to the parameters with the hash `h`."""
     folder.mkdir(parents=True, exist_ok=True)
     stamp = folder / STAMP
     old_h = json.loads(stamp.read_text(encoding="utf-8")).get("params_hash_of_tables") if stamp.exists() else None
@@ -1654,12 +1577,7 @@ def _end(spec, pts: pd.DataFrame) -> dict:
 
 
 def check_trips(base: dict, params: dict, pts: pd.DataFrame, folder=None, n_states: int = 10) -> list:
-    """The printed check trips (plan, section 6.7). No pass limit (area A06).
-
-    For each trip: the hours with no damage, with no damage and both factors near a landslide 1.0, the median and the range over the
-    first `n_states` states of the set train, the route km and the driven km. A trip between two points of the table
-    also reads each table of the folder that exists, as a cross check of the table.
-    """
+    """The printed check trips (plan, section 6.7). No pass limit (area A06)."""
     import geopandas as gpd
     trips = [dict(t) for t in params["check_trips"]]
     ts_id = pts.loc[pts["is_team_start"], "point_id"].iloc[0]

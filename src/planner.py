@@ -97,13 +97,7 @@ def log(msg: str) -> None:
 
 
 def apply_overrides() -> None:
-    """Replace values of the block `multi_team` of the loaded configuration (for example unseen_mode=isolation).
-
-    The values come from the environment variable GORKHA_MULTI_OVERRIDES (format key=value,key=value). The option
-    --config-override of the command line adds to that variable before the import of src/multi.py, which applies
-    it to multi.M. This function applies the same values again, so that the override also works with a version
-    of src/multi.py that does not read the variable. It runs at the import of this module, before the study area
-    is built (multi.get_area() reads the block one time). config.yaml does not change."""
+    """Replace values of the block `multi_team` of the loaded configuration (for example unseen_mode=isolation)."""
     for item in [p for p in os.environ.get("GORKHA_MULTI_OVERRIDES", "").split(",") if p.strip()]:
         if "=" not in item:
             raise SystemExit(f"STOP: the override {item!r} does not have the form key=value")
@@ -169,10 +163,10 @@ def make_checkpoint(policy, critic, world_, arm: str, seed: int, **extra) -> dic
 
 
 def load_checkpoint(path, world_, critic: bool = False):
-    """The policy (and with `critic` also the critic) of a checkpoint of version 6. The function also sets the input
-    scales of `world_` from the checkpoint (World.use_checkpoint_scales). Each load is strict. A checkpoint of version 5,
-    or with no method name, gives a stop: no network of version 6 starts from an old-world planner (J1; plan of step 7,
-    section 3.2)."""
+    """The policy (and with `critic` also the critic) of a checkpoint of version 6. The function also sets the
+    input scales of `world_` from the checkpoint (World.use_checkpoint_scales). Each load is strict. A
+    checkpoint of version 5, or with no method name, gives a stop: no network of version 6 starts from an
+    old-world planner (J1; plan of step 7, section 3.2)."""
     ck = torch.load(path, map_location=world_.device, weights_only=False)
     name = (ck.get("method") or {}).get("name") if isinstance(ck.get("method"), dict) else None
     if name != METHOD:
@@ -206,14 +200,7 @@ def planner_min_saving() -> float:
 
 
 class PlannerCampaign(multi.MultiCampaign):
-    """A batch of campaigns with an explicit transport in each decision (version 6).
-
-    All teams start at Kathmandu (DEVIATIONS.md, E15). `pool` gives the helicopter hours of each campaign (default: the
-    world value, D8). `teams` limits the number of active teams (smoke test only). `fleet` replaces the fleet of the world
-    (a test with another number of aircraft). `road_ids` and `flight_cache` let the campaigns use one static table of
-    H-S5 for each road state (step 5, finding 9). The parent class does the clock, the claims through `done_at`, the
-    helicopter world of step 5 and the score. The planner gives the transport index of each decision, and the method
-    `step(action, transport)` of the parent books it. The attribute `_hold` is a guard of the selection only."""
+    """A batch of campaigns with an explicit transport in each decision (version 6)."""
 
     def __init__(self, area, cost: np.ndarray, y: np.ndarray, pool=None, teams: int = None, fleet=None, road_ids=None,
                  flight_cache=None):
@@ -241,10 +228,7 @@ class PlannerCampaign(multi.MultiCampaign):
 # ---------------------------------------------------------------------------
 
 def hs2_pick(W, ok, hh, cols, tol: float) -> np.ndarray:
-    """The column of `cols` that H-S2 selects (plan of step 5, section 4.6), or 0 if no column of `cols` is ok.
-
-    The arrays W, ok and hh have the transport on the last axis. `cols` is in the order of the tie rule: the earliest
-    arrival within `tol`, then the fewest helicopter hours, then the first column of `cols`."""
+    """The column of `cols` that H-S2 selects (plan of step 5, section 4.6), or 0 if no column of `cols` is ok."""
     W, ok, hh = np.asarray(W, dtype="float64"), np.asarray(ok, dtype=bool), np.asarray(hh, dtype="float64")
     cols = np.asarray(cols, dtype="int64")
     if len(cols) == 0:
@@ -259,15 +243,7 @@ def hs2_pick(W, ok, hh, cols, tol: float) -> np.ndarray:
 
 
 def transport_mask(mode: str, ok, W, hh, std, bf, tol: float) -> np.ndarray:
-    """The permitted transports of part 4 as a pure function of the quote of the selected ward (section 2.6).
-
-    `ok`, `W` and `hh` have the shape (..., 1 + 2H). `std` and `bf` (Q["std"] and Q["best_flight"]) have the shape (...).
-    The result is a subset of `ok`:
-      learned (arm Full): each ok transport;
-      flight_or_ground (arm V1): the ground trip and the H-S2 flight;
-      standard (arm V0) and E0: the standard transport only;
-      E1: the ground trip, each join, and of the new jobs only the one that H-S2 selects among the new jobs;
-      E2: the ground trip, and for each helicopter only the one of {new job, join} that H-S2 selects between the two."""
+    """The permitted transports of part 4 as a pure function of the quote of the selected ward (section 2.6)."""
     ok = np.asarray(ok, dtype=bool)
     X = ok.shape[-1]
     H = (X - 1) // 2
@@ -397,10 +373,11 @@ class World:
         return np.stack([self._cost[key(int(i))] for i in ids])
 
     def campaign(self, ids, y: np.ndarray, pool=None, teams: int = None, fleet=None, cls=None, kind: str = "train") -> PlannerCampaign:
-        """A batch of planner campaigns on the road states `ids` of the kind `kind` (train: files train_XXX.npy; test:
-        files test_XXX.npy, only in `evaluate --set test`) and the damage maps `y`. The campaigns use the cache of the
-        static tables of H-S5 of this object (the key of a test state is "test_<id>"). A campaign with another fleet
-        (`fleet`) builds its own tables. `cls` replaces the class PlannerCampaign (a test with an order mask)."""
+        """A batch of planner campaigns on the road states `ids` of the kind `kind` (train: files train_XXX.npy;
+        test: files test_XXX.npy, only in `evaluate --set test`) and the damage maps `y`. The campaigns use
+        the cache of the static tables of H-S5 of this object (the key of a test state is "test_<id>"). A
+        campaign with another fleet (`fleet`) builds its own tables. `cls` replaces the class PlannerCampaign
+        (a test with an order mask)."""
         ids = [int(i) for i in ids]
         cls = PlannerCampaign if cls is None else cls
         own = fleet is None
@@ -424,12 +401,7 @@ class World:
 
     @torch.no_grad()
     def belief(self, y: torch.Tensor, rev: torch.Tensor) -> tuple:
-        """The same estimate as belief_reference() with less work: the same weights and the same mathematics.
-
-        In the TNP-D each ward attends to the surveyed wards only. The forward pass of src/tnp.py computes the
-        attention to all 945 wards and then masks the wards without a survey. This function gathers the surveyed
-        wards first, so the attention table has (number of surveyed wards) columns in place of 945. The command
-        `check` compares the two results (they agree to the rounding of float32)."""
+        """The same estimate as belief_reference() with less work: the same weights and the same mathematics."""
         model, b, n = self.model, rev.shape[0], rev.shape[1]
         flag = rev.float()
         h = model.embed(torch.cat([self.x.unsqueeze(0).expand(b, -1, -1), (y * flag).unsqueeze(-1), flag.unsqueeze(-1)], -1))
@@ -492,17 +464,8 @@ class World:
     # ----- inputs of the policy -----
 
     def observe(self, env, mean, std, rev, units_rev) -> tuple:
-        """Inputs of the policy for the deciding team of each campaign (plan of step 7, section 2.4). Returns (obs, full).
-
-        The function reads the quote Q = env.options() of step 5 and its mask okm = Q["ok"] (the world and the order
-        mask, S5-3). Each formula reads only the masked arrays trc, hh0 and wt0 (the rule of finite inputs). `obs` has
-        the tensors that the networks read and the masks. `full` has the ward tables for the pointer and the flight head.
-        Nothing in `obs` comes from the simulated truth: `mean` equals the label only for a ward with a complete survey.
-        `units_rev` (B, M) are the charge units of each municipality for the wards without a complete survey.
-
-        The two road-belief columns of each ward (E31; plan, "Corrections for E31") read the optional campaign arrays
-        `belief_spread` (B, N) in hours and `no_path_chance` (B, N). With known roads (study 1) the campaign has neither:
-        the spread is 0 and the chance is the flag "no ground path from the team" (Q["ground"] infinite)."""
+        """Inputs of the policy for the deciding team of each campaign (plan of step 7, section 2.4). Returns
+        (obs, full)."""
         dev, f32, area, n, T, sc = self.device, torch.float32, self.area, self.n, env.T, self.sc
         rows, b, H = env.rows, env.b, env.H
         Q = env.options()
@@ -803,10 +766,7 @@ class Encoder(nn.Module):
 
 
 class Policy(nn.Module):
-    """The planner. Each logit is `sharpness x prior + correction`. The corrections start at zero.
-
-    `transport` is the mode of part 4: learned (arm Full), flight_or_ground (V1), standard (V0), or an evaluation switch
-    E0, E1, E2 (section 2.6). The default is the key learned_parts.transport of the method file."""
+    """The planner. Each logit is `sharpness x prior + correction`. The corrections start at zero."""
 
     def __init__(self, transport: str = None):
         super().__init__()
@@ -941,9 +901,10 @@ class Policy(nn.Module):
 
 class Critic(nn.Module):
     """Value of a state: the expected sum of the rewards of the present and the later decisions, divided by
-    `return_scale`. A separate network (no shared trunk with the policy). It reads the same tokens and columns as the
-    policy, and also the simulated truth: for each ward the true damage and the true error of the present estimate, and
-    the true total error. The policy does not read these inputs, and no test uses the critic."""
+    `return_scale`. A separate network (no shared trunk with the policy). It reads the same tokens and
+    columns as the policy, and also the simulated truth: for each ward the true damage and the true error of
+    the present estimate, and the true total error. The policy does not read these inputs, and no test uses
+    the critic."""
 
     def __init__(self):
         super().__init__()
@@ -977,17 +938,7 @@ ACT_KEYS = ("stay", "m_sel", "slot", "pmask", "pcomp", "pfeat", "transport", "tm
 @torch.no_grad()
 def rollout(world: World, env: PlannerCampaign, policy: Policy, greedy: bool, keep: bool = False, exact: bool = False,
             hook=None) -> dict:
-    """Run the campaigns of `env` to the end with one map-model pass after each survey.
-
-    Realised reward of a survey: when its label arrives, the true error falls by D. The reward is D times the share
-    of the campaign that remains at that hour. The labels arrive in completion order. The rewards of a campaign
-    sum to (error at hour 0) minus (time mean of the error), which is the score with the opposite sign plus a constant.
-    `keep`: store each decision for the training. `exact`: also call the parent's observe(), so that env.score()
-    is the score of MultiCampaign (validation and tests). `hook(env, obs, full, act, (mean, std, rev, units_rev))`
-    runs after each decision of the policy and before the step of the world (tests only). If the hook returns an array
-    (B,) of transport indices, the world books these transports in place of the transports of the policy (the signal
-    test of C9). Such a run must not keep its decisions (`keep`), because the stored log-probability is that of the
-    policy."""
+    """Run the campaigns of `env` to the end with one map-model pass after each survey."""
     dev, b, n, T = world.device, env.b, world.n, env.T
     y = torch.as_tensor(env.y, dtype=torch.float32, device=dev)
     mean, std = torch.zeros(b, n, device=dev), torch.zeros(b, n, device=dev)
@@ -1201,10 +1152,10 @@ def test_maps() -> tuple:
 
 
 def test_pairs(count: int = None) -> list:
-    """Change C8.1 of step 8: the 30 test campaigns of study 1 (plan_step8_training.md, section 3): map 336 + i of the
-    validation maps with the test road state i (test_XXX.npy), i = 0 to 29. Only `evaluate --set test` calls this
-    function. It stops in each other process, and it stops if a map is outside 336 to 365. `count` (tests only) gives
-    the first `count` campaigns."""
+    """Change C8.1 of step 8: the 30 test campaigns of study 1 (plan_step8_training.md, section 3): map 336 + i
+    of the validation maps with the test road state i (test_XXX.npy), i = 0 to 29. Only `evaluate --set test`
+    calls this function. It stops in each other process, and it stops if a map is outside 336 to 365. `count`
+    (tests only) gives the first `count` campaigns."""
     if CAMPAIGN_SET["name"] != "test":
         raise SystemExit("STOP: test_pairs() outside 'evaluate --set test' (change C8.1 of step 8)")
     count = TEST_CAMPAIGNS if count is None else int(count)
@@ -1240,11 +1191,12 @@ def guard_pairs(pairs: list, kind: str) -> None:
 
 
 def access_masks(env) -> tuple:
-    """The access of each ward in the true road state of each campaign of `env` (plan of step 8, section 13 and the
-    corrections for E31, item 3). Returns (flight_only, no_access), each (B, N) bool. A ward has no ground path if no
-    reference place has a finite entry to it in the cost table of the campaign (the test of A11, the rule of
-    MultiCampaign.no_access_wards). "flight_only": no ground path, and a landing row reaches the ward on the ground.
-    "no_access": no ground path, and no landing row reaches it. The count of no_access equals no_access_wards()."""
+    """The access of each ward in the true road state of each campaign of `env` (plan of step 8, section 13 and
+    the corrections for E31, item 3). Returns (flight_only, no_access), each (B, N) bool. A ward has no
+    ground path if no reference place has a finite entry to it in the cost table of the campaign (the test of
+    A11, the rule of MultiCampaign.no_access_wards). "flight_only": no ground path, and a landing row reaches
+    the ward on the ground. "no_access": no ground path, and no landing row reaches it. The count of
+    no_access equals no_access_wards()."""
     fl = env.fleet
     ref = fl.ref_pts if fl.ref_pts is not None else getattr(env.area, "places", None)
     flight_only, no_access = np.zeros((env.b, env.n_w), dtype=bool), np.zeros((env.b, env.n_w), dtype=bool)
@@ -1276,10 +1228,10 @@ def sequences_of(world: World, env, out: dict) -> list:
 
 def run_policy(world: World, policy: Policy, pairs: list, greedy: bool = True, teams: int = None, batch: int = 36,
                kind: str = "train", sequences: list = None) -> dict:
-    """Campaigns of the planner on (map, road state) pairs with the helicopter hours of the world (D8, open point O12
-    of the step 7 plan). The score is MultiCampaign.score(). `kind`: the kind of the road states (train: the
-    validation maps 300 to 335 with the states 90 to 95; test: only in `evaluate --set test`, guard_pairs). A list
-    `sequences` gets the record of each campaign (sequences_of)."""
+    """Campaigns of the planner on (map, road state) pairs with the helicopter hours of the world (D8, open
+    point O12 of the step 7 plan). The score is MultiCampaign.score(). `kind`: the kind of the road states
+    (train: the validation maps 300 to 335 with the states 90 to 95; test: only in `evaluate --set test`,
+    guard_pairs). A list `sequences` gets the record of each campaign (sequences_of)."""
     guard_pairs(pairs, kind)
     maps = world.load_maps("val")
     parts = []
@@ -1517,10 +1469,8 @@ def validate(world: World, policy: Policy, pairs: list, ref_s, ref_l, teams: int
 
 
 def behaviour(res: dict, names: list = None) -> dict:
-    """Behaviour columns of a set of campaigns: the report sets, the municipalities with no survey, the score parts.
-
-    `names`: the names of the report sets (World.far_sets). Without `names`: each key of `res` that starts with
-    "surveys_" gives one name, in the sequence of `res`."""
+    """Behaviour columns of a set of campaigns: the report sets, the municipalities with no survey, the score
+    parts."""
     out = {}
     names = names if names is not None else [k[len("surveys_"):] for k in res if k.startswith("surveys_")]
     for name in names:
@@ -1774,14 +1724,8 @@ def train(args) -> None:
 
 def replay_plain(world: World, cost, y, steps: list, teams: int = None, pool=None, estimates: list = None,
                  standard: bool = False) -> tuple:
-    """Replay recorded decisions (ward, transport, live) through the plain MultiCampaign of the fixed plans (change C6).
-
-    `pool`: the helicopter hours of each campaign (default: the world value, D8). `standard`: book each ward with
-    step(ward, None), the standard transport of step 5, in place of the recorded transport (test P6, items 3 to 5).
-    `estimates`: the (mean, std) of each observe() call of the planner run, in the order of the calls (test P6). Then the
-    score of the replay uses the same map estimates, and a difference of the score is a difference of the world path.
-    Without `estimates` the replay uses multi.estimate (CHECK 2). Returns the scores, the campaign object and the number
-    of decisions whose recorded transport is not the standard transport of step 5."""
+    """Replay recorded decisions (ward, transport, live) through the plain MultiCampaign of the fixed plans
+    (change C6)."""
     area = world.area
     hh = None if pool is None else np.asarray(pool, dtype="float64").copy()
     env = multi.MultiCampaign(area, cost, y, multi.main_starts(area, len(y)), helicopter_hours=hh, min_saving=planner_min_saving())
@@ -1809,26 +1753,16 @@ def replay_plain(world: World, cost, y, steps: list, teams: int = None, pool=Non
     return env.score(), env, other
 
 
-def record_estimates(env) -> list:
-    """Record the (mean, std) of each observe() call of the campaign object `env` (a copy of each array), for
-    replay_plain(estimates=...). The function replaces env.observe with a wrapper and returns the list."""
-    rec, orig = [], env.observe
-
-    def observe(mean, std, until=None):
-        rec.append((np.array(mean, copy=True), np.array(std, copy=True)))
-        return orig(mean, std, until)
-
-    env.observe = observe
-    return rec
 
 
 def check(args) -> None:
-    """Smoke test of version 6. (0) The fast forward pass of the map model. (1) The rewards of a greedy S campaign sum
-    to error(0) minus the score. (2) The decisions of the greedy S, replayed through the plain MultiCampaign, give the
-    same score, and each transport is the standard transport. (3) For each arm (Full, V1, V0) the stored
-    log-probabilities of sampled campaigns agree with a second evaluation. (4) For each arm, two tiny training updates
-    run, and the run continues from its state file; in V0 the norms of g_out and h_out stay 0. (5) A run with
-    training.updates = 4 writes DONE.json after 4 updates, and update 4 has the learning rate of schedule(1.0)."""
+    """Smoke test of version 6. (0) The fast forward pass of the map model. (1) The rewards of a greedy S
+    campaign sum to error(0) minus the score. (2) The decisions of the greedy S, replayed through the plain
+    MultiCampaign, give the same score, and each transport is the standard transport. (3) For each arm (Full,
+    V1, V0) the stored log-probabilities of sampled campaigns agree with a second evaluation. (4) For each
+    arm, two tiny training updates run, and the run continues from its state file; in V0 the norms of g_out
+    and h_out stay 0. (5) A run with training.updates = 4 writes DONE.json after 4 updates, and update 4 has
+    the learning rate of schedule(1.0)."""
     world = World()
     dev = world.device
     pairs = val_pairs(args.campaigns)
@@ -1971,13 +1905,14 @@ def describe(name: str, res: dict, ref: dict = None) -> str:
 
 def evaluate(args) -> None:
     """The command evaluate (change C8.2 of step 8). `--set validation` (default): the validation campaigns of
-    val_pairs(). `--set test`: the 30 test campaigns of test_pairs() (maps 336 to 365, test road states 0 to 29), the
-    only use of the test maps. `--transport E0|E1|E2`: the evaluation switch of section 2.6 of the step 7 plan, for a
-    checkpoint or for S. `--tag LABEL`: the output files results/planner/eval_<LABEL>.csv (one row for each campaign:
-    map, road, the main score, its parts, the A02 report keys, the J4 columns and the access counts of section 13),
-    eval_<LABEL>.npz (map, road, done_at, obs_hours, transport, std_transport, flight_only, no_access, muni_index and
-    the masks of the report sets) and eval_<LABEL>.json (the record of the run, with the world hash). The stored
-    references of S and L change only with the full validation set, no switch and no GORKHA_WORLD_SET."""
+    val_pairs(). `--set test`: the 30 test campaigns of test_pairs() (maps 336 to 365, test road states 0 to
+    29), the only use of the test maps. `--transport E0|E1|E2`: the evaluation switch of section 2.6 of the
+    step 7 plan, for a checkpoint or for S. `--tag LABEL`: the output files results/planner/eval_<LABEL>.csv
+    (one row for each campaign: map, road, the main score, its parts, the A02 report keys, the J4 columns and
+    the access counts of section 13), eval_<LABEL>.npz (map, road, done_at, obs_hours, transport,
+    std_transport, flight_only, no_access, muni_index and the masks of the report sets) and eval_<LABEL>.json
+    (the record of the run, with the world hash). The stored references of S and L change only with the full
+    validation set, no switch and no GORKHA_WORLD_SET."""
     cset = getattr(args, "campaign_set", None) or "validation"
     if cset == "test":
         CAMPAIGN_SET["name"] = "test"
@@ -2104,13 +2039,13 @@ def tune_select(rows: list) -> tuple:
 
 
 def tune(args) -> None:
-    """The tune of transport_sharpness (change C8; plan of step 7, section 2.2) on the validation campaigns, with S at
-    update 0 and the arm Full. A value passes if (1) the sampled S is within 5% of the greedy S (the rule of E19) and
-    (2) the entropy of part 4 is 0.05 nats or more (the mean over the decisions with 2 or more permitted transports).
-    The lowest value that passes wins. If no value of the grid passes, the values 1 and 0.5 run one time and the same
-    rule applies. If still no value passes, the lowest value that meets condition 1 wins, and the sheet records its
-    entropy. The greedy S does not depend on the value (the argmax of a positive multiple of the flag): the table
-    prints it for each value as a record only."""
+    """The tune of transport_sharpness (change C8; plan of step 7, section 2.2) on the validation campaigns,
+    with S at update 0 and the arm Full. A value passes if (1) the sampled S is within 5% of the greedy S
+    (the rule of E19) and (2) the entropy of part 4 is 0.05 nats or more (the mean over the decisions with 2
+    or more permitted transports). The lowest value that passes wins. If no value of the grid passes, the
+    values 1 and 0.5 run one time and the same rule applies. If still no value passes, the lowest value that
+    meets condition 1 wins, and the sheet records its entropy. The greedy S does not depend on the value (the
+    argmax of a positive multiple of the flag): the table prints it for each value as a record only."""
     world = World()
     pairs = val_pairs(args.campaigns)
     grid = [float(v) for v in args.grid]

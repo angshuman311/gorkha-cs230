@@ -22,10 +22,7 @@ VALIDATE_EACH = 500           # steps between two evaluations on the shaking_dam
 
 
 class ContextAttention(nn.Module):
-    """Multi-head attention where each token attends only to the permitted key tokens.
-
-    A token row without a permitted key (a district with no surveyed ward) gets a zero output.
-    """
+    """Multi-head attention where each token attends only to the permitted key tokens."""
 
     def __init__(self, d_model: int, heads: int, dropout: float):
         super().__init__()

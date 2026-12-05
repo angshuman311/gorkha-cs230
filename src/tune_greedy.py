@@ -55,8 +55,6 @@ def check_knobs(knobs: dict = None) -> dict:
     return out
 
 
-def is_pure_knobs(knobs: dict) -> bool:
-    return check_knobs(knobs) == PURE_KNOBS
 
 
 def tuned_file(teams: int, folder=None) -> Path:
@@ -118,10 +116,7 @@ def classes() -> tuple:
             return GR.rule_quote(Q, new, env.min_saving, float(env.fleet.tol))
 
     class TunedPureRule:
-        """The flat argmax of the tuned value per hour over each permitted (ward, transport).
-
-        With the knobs at PURE the value, the hours, the permitted pairs and the tie order are those of
-        greedy.flat_choice."""
+        """The flat argmax of the tuned value per hour over each permitted (ward, transport)."""
 
         transport = "learned"
 

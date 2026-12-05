@@ -5,7 +5,6 @@ import argparse
 import datetime
 import hashlib
 import json
-import os
 import platform
 import re
 import subprocess
@@ -243,10 +242,7 @@ def code_files() -> list:
 
 
 def code_digest() -> str:
-    """The digest of the code that a rollout uses. A copy of rollout.code_digest (no import of that file).
-
-    Each file src/*.py that is not a test file and not a scratch file tmp_*, methods/*.yaml and
-    worlds/*.yaml, with the line ends of Linux."""
+    """The digest of the code that a rollout uses. A copy of rollout.code_digest (no import of that file)."""
     return _digest(code_files())
 
 
@@ -524,10 +520,7 @@ ALWAYS = ("sha", "digest", "measured", "w2gate", "imports", "eval_stats")
 
 
 def stored(name: str, now: dict):
-    """The stored result of a test, or None. `now` is run_files() of the present folder.
-
-    A file that was in the folder at the start of the test and that changed or left gives the state STALE. A
-    file that is new after the test does not change the result of the test, so the note only counts it."""
+    """The stored result of a test, or None. `now` is run_files() of the present folder."""
     path = LOGS / f"{name}.json"
     if not path.exists():
         return None

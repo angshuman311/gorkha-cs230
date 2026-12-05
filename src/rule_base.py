@@ -41,12 +41,7 @@ def clean_mode(theta: dict = None) -> dict:
 
 
 def pick_mode(cost, ok, car) -> np.ndarray:
-    """The mode slot with the lowest cost among the permitted slots. The slot axis is axis 1 (3 slots).
-
-    cost and ok have the shape (B, 3) or (B, 3, N). car (B,) is true if the slots are those of a team with a car
-    (K, F, N. Before rule R75 the names were K, XW, XC). Then equal costs give K, then N, then F. False gives the
-    slots of a team with no car (W, C), and equal costs give C, then W. Two costs are equal if they differ by 1e-9 or less. A row with no permitted
-    slot gives slot 0. Returns int64 of the shape (B,) or (B, N)."""
+    """The mode slot with the lowest cost among the permitted slots. The slot axis is axis 1 (3 slots)."""
     ok = np.asarray(ok, dtype=bool)
     cost = np.where(ok, np.asarray(cost, dtype="float64"), np.inf)
     low = cost.min(axis=1)
@@ -94,18 +89,7 @@ def clean_hand(theta: dict = None) -> dict:
 
 def handin_choice(hand: dict, now, carry, arrival, after, deadlines=SB.DEADLINES, mark_hours: float = SB.MARK,
                   clock: float = SB.CLOCK, way=None, late=None) -> dict:
-    """The hand-in decision of the tuned rule for the deciding team of each campaign. Arrays of shape (B,).
-
-    now      The hour of the decision.
-    carry    The count of results that the team carries.
-    arrival  The hour of a hand-in if the team goes to the nearest office now.
-    after    The hour of a hand-in if the team takes its next ward first and then goes to the nearest office of
-             that ward. Infinite if that trip has no ground path.
-    way      Optional. The hours that the trip through the nearest office adds to the ground trip to the next ward.
-    late     Optional bool array. True if the result of the next ward cannot arrive at an office by the last hour.
-    Returns a dictionary of bool arrays. count (the team carries hn results or more), dead (deadline guard),
-    mark (mark guard), way (office on the way), late and go (the team goes to the office now). go needs one
-    carried result or more."""
+    """The hand-in decision of the tuned rule for the deciding team of each campaign. Arrays of shape (B,)."""
     h = clean_hand(hand)
     now, carry = np.asarray(now, dtype="float64"), np.asarray(carry)
     arrival, after = np.asarray(arrival, dtype="float64"), np.asarray(after, dtype="float64")
@@ -129,14 +113,9 @@ def handin_choice(hand: dict, now, carry, arrival, after, deadlines=SB.DEADLINES
 
 
 def office_detour(env, transport=None, slot=None) -> np.ndarray:
-    """The ground hours from each ward to its nearest office, shape (B, N). The cost table of a campaign is fixed,
-    so the campaign keeps the array. A copy of one campaign for the search reads the row of its origin.
-
-    Full world (src/full.py). The cost table of that campaign is a mixed table, so this function does not
-    read it. The campaign gives the hours with the car bit that the deciding team has on arrival at each ward.
-    `transport` (B,) is the transport of the trip to the ward. None gives the standard transport of each ward.
-    Surprise world. `slot` (B, N) is the mode slot of the ground trip to each ward. It gives the label of the
-    team on arrival. None gives the mode with the lowest expected hours."""
+    """The ground hours from each ward to its nearest office, shape (B, N). The cost table of a campaign is
+    fixed, so the campaign keeps the array. A copy of one campaign for the search reads the row of its
+    origin."""
     full = getattr(env, "office_detour", None)
     if full is not None:
         return full(transport) if slot is None else full(transport, slot)
@@ -155,19 +134,7 @@ def rule_terms(theta: dict, c, mean, std, unc, known, w, n, v, v_ward_m, s_known
                fac: float, shift: float, chg=None, a: float = SB.A, b: float = SB.B, k: float = SB.K_UNSAFE,
                T: float = SB.T_PHONE, lam: float = SB.LAMBDA, clock: float = SB.CLOCK, f0: float = 2.0,
                c_hand=None) -> dict:
-    """The terms of the tuned rule value as numpy arrays. The function reads no hidden data.
-
-    Arrays of shape (B, N). c is the end hour of a survey with the standard transport (finite, 280 for a ward that
-    is not feasible). mean and std are the estimate of the map model. unc marks a ward with no claim. known marks a
-    ward that is known at the mark. s_seen is the surveyed unsafe share on known wards. has_report and r are the
-    phone reports of the view. chg is the charge that a survey removes, in houses (optional).
-    Arrays of shape (N,). w is the score weight, n the houses, v the low income share, v_ward_m the low income
-    share of the municipality of the ward, s_known the known unsafe estimate, p the phone share.
-    mark has the shape (B,). fac is the factor of rule S on std. shift is 0.4307.
-    c_hand (B, N), optional, is the earliest hand-in hour of a ward. With it, lam reads c_hand in place of c.
-
-    Returns a dictionary with lam_w, lam_m, e, own, ph, sil, own2, rho, s_hat, uns, total and std2 (and G if chg is
-    given). total = lam_w own2 + theta_u uns. std2 = total / (fac w) is the std that gives the parent this value."""
+    """The terms of the tuned rule value as numpy arrays. The function reads no hidden data."""
     th = clean_theta(theta)
     c = np.asarray(c, dtype="float64")
     mean, std = np.asarray(mean, dtype="float64"), np.asarray(std, dtype="float64")
@@ -210,11 +177,7 @@ def rule_terms(theta: dict, c, mean, std, unc, known, w, n, v, v_ward_m, s_known
 
 
 class BaseWorld(P.World):
-    """P.World with the tuned rule value. With each constant at 0 its decisions are those of rule S.
-
-    BaseWorld(theta) loads the map model. BaseWorld(theta, like=world) makes a second object that shares the model, the
-    area and each cache of `world`. The search uses such a second object for its rollouts, so that the view of the
-    main campaign stays in the first object. The campaign loop calls set_view before each observe."""
+    """P.World with the tuned rule value. With each constant at 0 its decisions are those of rule S."""
 
     def __init__(self, theta: dict = None, like=None, a: float = SB.A, b: float = SB.B, k: float = SB.K_UNSAFE):
         if like is None:
@@ -252,10 +215,10 @@ class BaseWorld(P.World):
 
     def rule_quote(self, env, Q: dict) -> dict:
         """Surprise world. The quote that the rule value reads. The campaign quotes the ground trip to each ward
-        with the mode of the lowest expected hours. The rule value must read the hours of the mode that the mode
-        rule selects for that ward. This function returns a copy of Q with those hours in the ground row of W and
-        in ground. The permitted options, the flights and the standard transport do not change. With both mode
-        constants at 0, or for a campaign of another world, it returns Q."""
+        with the mode of the lowest expected hours. The rule value must read the hours of the mode that the
+        mode rule selects for that ward. This function returns a copy of Q with those hours in the ground row
+        of W and in ground. The permitted options, the flights and the standard transport do not change. With
+        both mode constants at 0, or for a campaign of another world, it returns Q."""
         self._slot_now = None
         if "mode_hours" not in Q or self.mode_is_lowest():
             return Q
@@ -271,10 +234,7 @@ class BaseWorld(P.World):
         return out
 
     def office(self, env, ctx: dict) -> np.ndarray:
-        """The office rule of the tuned rule for loop.run. True sends the deciding team to the nearest office.
-
-        The next ward is the ward of the policy with its transport. With hn = 1 and no guard this is the plain
-        protocol of rule S (handin.each_ward)."""
+        """The office rule of the tuned rule for loop.run. True sends the deciding team to the nearest office."""
         rows = np.arange(env.b)
         ward = np.asarray(ctx["ward"]).astype("int64")
         Q = ctx["full"]["Q"]
@@ -317,11 +277,7 @@ class BaseWorld(P.World):
         return c if self._lam_m is None else c * self._lam_m
 
     def observe(self, env, mean, std, rev, units_rev) -> tuple:
-        """The inputs of the policy with the tuned value in place of the value of rule S. Returns (obs, full).
-
-        Surprise world. While the inputs are made, the campaign gives the quote of rule_quote(), so each part of
-        the rule value reads the hours of the mode that the mode rule selects for each ward. full["Q"] is that
-        quote. The campaign keeps its own quote for the booking."""
+        """The inputs of the policy with the tuned value in place of the value of rule S. Returns (obs, full)."""
         Q = env.options()
         Q2 = self.rule_quote(env, Q)
         if Q2 is Q:
@@ -333,10 +289,7 @@ class BaseWorld(P.World):
             env._opt = Q
 
     def _observe(self, env, mean, std, rev, units_rev) -> tuple:
-        """The body of observe().
-
-        `rev` must be the known wards of the view. The function reads the quote of env.options(), which the parent
-        reads too (cached in src/multi.py, lines 351 to 362). It does not read env.y."""
+        """The body of observe()."""
         has_hand = hasattr(env, "handed_at")
         hdet = self.hand["hdet"] if has_hand else 0.0
         self._hand_now = None

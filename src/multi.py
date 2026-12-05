@@ -141,10 +141,7 @@ def main_starts(area, b: int) -> np.ndarray:
 
 
 def load_costs(kind: str, ids) -> np.ndarray:
-    """Cost tables of road states, with the documented disruptions of 2015 (DEVIATIONS.md, E12).
-
-    The files come from road_damage.folder and road_damage.file_pattern of the world. Each access set of the world
-    (area.access_sets: a mask of the points of a cost table and a minimum of ground hours) applies to each table."""
+    """Cost tables of road states, with the documented disruptions of 2015 (DEVIATIONS.md, E12)."""
     area = get_area()
     folder = area.world.file("road_damage.folder")
     if (folder / "points.parquet").exists():
@@ -167,11 +164,7 @@ def load_costs(kind: str, ids) -> np.ndarray:
 
 
 def isolation_weights(area, cost: np.ndarray) -> np.ndarray:
-    """Weight of each municipality in the "isolation" form, for each road state of `cost` (B, N + 1, N + 1).
-
-    The weight is the lowest ground cost from any of the reference places (area.places) to any ward of the municipality, divided by
-    the median over the municipalities, cut to the range 0.5 to 4, then scaled so that the mean over the
-    municipalities is 1. Shape (B, municipalities)."""
+    """Weight of each municipality in the "isolation" form, for each road state of `cost` (B, N + 1, N + 1)."""
     n_w = len(area.n)
     h_ward = cost[:, area.places, :n_w].min(axis=1)                                                     # (B, N)
     h = np.where(area.in_muni.astype(bool)[np.newaxis], h_ward[:, :, np.newaxis], np.inf).min(axis=1)  # (B, M)
@@ -180,13 +173,8 @@ def isolation_weights(area, cost: np.ndarray) -> np.ndarray:
 
 
 def isolation_power_weights(area, cost: np.ndarray) -> np.ndarray:
-    """Weight of each municipality in the "isolation_power" form, for each road state of `cost` (B, N + 1, N + 1).
-
-    The access hours of a ward are the lowest ground cost from any of the reference places (area.places) to the ward. The access
-    hours of a municipality are the mean over its wards, weighted by the houses of the wards. A ward with no ground
-    path gets the access hours `area.no_path_access_hours` (S5-1), if the world has the key. The weight is
-    max(access hours, `isolation_floor_hours`) to the power `isolation_exponent`, divided by the mean of that value
-    over the municipalities. The mean weight is 1. The exponent 0 gives the weight 1. Shape (B, municipalities)."""
+    """Weight of each municipality in the "isolation_power" form, for each road state of `cost` (B, N + 1, N +
+    1)."""
     h_ward = cost[:, area.places, : len(area.n)].min(axis=1)                                # (B, N)
     # score.no_ground_path_access_hours. The test uses isfinite, so no term subtracts two infinite values.
     low = getattr(area, "no_path_access_hours", None)
@@ -200,11 +188,7 @@ def isolation_power_weights(area, cost: np.ndarray) -> np.ndarray:
 
 
 def unseen_units(area, open_wards: np.ndarray, iso_w: np.ndarray = None) -> np.ndarray:
-    """Charge units of each municipality for the open wards `open_wards` (..., N). Shape (..., municipalities).
-
-    The charge in equivalent houses per hour is `area.unknown_cost` times the sum over the municipalities. The sum
-    is 110 at hour 0 in every form. `iso_w` (..., municipalities) is the weight of each municipality; the
-    "isolation" and "isolation_power" forms need it."""
+    """Charge units of each municipality for the open wards `open_wards` (..., N). Shape (..., municipalities)."""
     unseen = (open_wards * area.unseen_w) @ area.in_muni                       # unseen share of the houses of each municipality
     if area.unseen_mode == "houses":
         return unseen
@@ -240,15 +224,7 @@ def ward_charge(area, open_wards: np.ndarray, iso_w: np.ndarray = None) -> np.nd
 
 
 class MultiCampaign:
-    """A batch of B campaigns. Each has K teams on the full map, and the helicopter world of build step 5.
-
-    A row above N - 1 of the cost table is an own point of a place (a team start, a landing row). The helicopter world
-    (src/heli.py) gives each ward 1 + 2H transports: index 0 is the ground trip, 1 + h a new job with helicopter h, and
-    1 + H + h a join of the last booked job of helicopter h (A02 rule 3). `options()` gives the quote of each option,
-    `step(action, transport)` books it, and `_select()` applies the end rule and the wait of A13 rule 5.
-
-    Source: results/world_build/plan_step5_helicopter_world.md, sections 2.2, 3.4, 4, 5 and 6, with the corrections
-    S5-1 to S5-14, and the hold of DEVIATIONS.md E31 J8."""
+    """A batch of B campaigns. Each has K teams on the full map, and the helicopter world of build step 5."""
 
     def __init__(self, area, cost: np.ndarray, y: np.ndarray, starts: np.ndarray, helicopter_hours=None, min_saving=None,
                  road_ids=None, flight_cache=None, persons=None, fleet=None, max_hours_to_boarding=None):
@@ -397,13 +373,9 @@ class MultiCampaign:
         return np.where(later, sh[np.newaxis], np.inf).min(axis=1, initial=np.inf)
 
     def _fits_later(self, rr: np.ndarray) -> np.ndarray:
-        """Part 1 of A13 rule 5 for the team that decides in the campaigns `rr`: an open ward fits with the fastest
-        option that the fixed rules permit (the ground trip, or a flight with zero wait), now or later.
-
-        The flight part uses only the aircraft with a start hour below T and the seats for the team (rule 1 of 5.3). A
-        pair (pick-up row a, ward j) of an aircraft type counts only if the amount of the budget pays its leg and its
-        hold, `leg_b[t, a, j]` (rule 2, tested for each pair, review of step 5). The empty leg is 0 or more, so the
-        test is a lower bound. An infinite ground trip never fits (rule 4)."""
+        """Part 1 of A13 rule 5 for the team that decides in the campaigns `rr`: an open ward fits with the
+        fastest option that the fixed rules permit (the ground trip, or a flight with zero wait), now or
+        later."""
         fl, n_w = self.fleet, self.n_w
         k, now = self.team[rr], self.now[rr]
         p = self.pos[rr, k]
@@ -452,11 +424,7 @@ class MultiCampaign:
         self.wake_at[rows, teams] = np.inf
 
     def _select(self) -> None:
-        """The next team of each campaign, with the wait and the end of A13 rule 5 (plan, section 5.3).
-
-        The team with the lowest key decides: its clock, or for a team that waits the hour of its next event. A team
-        with no possible ward waits if an open ward fits later (`_fits_later`), and ends if not. When a campaign has no
-        team that can decide and no pending event, each team that waits ends."""
+        """The next team of each campaign, with the wait and the end of A13 rule 5 (plan, section 5.3)."""
         while True:
             key = np.where(self.active, np.where(self.waits, self.wake_at, self.clock), np.inf)
             self.team = key.argmin(axis=1)
@@ -633,10 +601,11 @@ class MultiCampaign:
         return reward
 
     def score(self, factor: float = F0, weights: str = "mixed") -> np.ndarray:
-        """Mean over the campaign of the map error plus the cost of the unseen houses, in equivalent houses (lower is
-        better). Other `weights`: "map" (map error only), "houses", "communities" (the pure map errors),
-        "unseen_municipalities" (time mean of the sum over municipalities of the unseen share of houses; 110 = all unseen),
-        "unseen_units" (time mean of the charge units of the form in use, `multi_team.unseen_mode`; 110 = all unseen)."""
+        """Mean over the campaign of the map error plus the cost of the unseen houses, in equivalent houses
+        (lower is better). Other `weights`: "map" (map error only), "houses", "communities" (the pure map
+        errors), "unseen_municipalities" (time mean of the sum over municipalities of the unseen share of
+        houses; 110 = all unseen), "unseen_units" (time mean of the charge units of the form in use,
+        `multi_team.unseen_mode`; 110 = all unseen)."""
         return (self.area_under[factor] if weights == "mixed" else self.area_alt[weights]) / self.T
 
     def no_access_wards(self, i: int) -> int:
@@ -759,11 +728,8 @@ def final_observe(env: MultiCampaign, predict) -> None:
 
 
 def run(env: MultiCampaign, policy, predict, area, greedy: bool, keep: bool = False, teacher: bool = False, hook=None) -> tuple:
-    """Run campaigns to the end. `predict(env)` gives the map. With `teacher`, each team goes to the nearest ward.
-
-    `hook(env)` is called before each decision. It can train the estimators and the policy again
-    (learning during the campaign) and can return a new policy.
-    """
+    """Run campaigns to the end. `predict(env)` gives the map. With `teacher`, each team goes to the nearest
+    ward."""
     store = []
     mean, std = predict(env)
     env.observe(mean, std)
@@ -998,13 +964,7 @@ def fixed_plan_limit(rule: str):
 
 def kriging_campaign(task: tuple, fleet=None, starts=None, helicopter_hours=None, keep_env: bool = False,
                      max_hours_to_boarding="method") -> dict:
-    """One kriging campaign: one rule, one fixed start, one road state, one damage map.
-
-    The plan rules call feasible(), travel() and step(): each trip uses the standard transport of H-S1 and H-S2 with
-    the threshold of the plan. The keyword arguments are for the tests of step 5 (T14): another fleet, other start rows
-    (another number of teams), other helicopter hours, and the campaign object in the result (key "env").
-    `max_hours_to_boarding` is the booking limit of S5-7: "method" (the value of the method file), None (no limit) or
-    a number."""
+    """One kriging campaign: one rule, one fixed start, one road state, one damage map."""
     from gdif import GDIF
     from kriging import prior_variogram, variogram
     from scipy.spatial.distance import cdist

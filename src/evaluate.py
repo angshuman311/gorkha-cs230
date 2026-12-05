@@ -92,11 +92,7 @@ def hours_to(history: list, target: float) -> float:
 
 
 def calibration(snapshots: list, y: np.ndarray) -> dict:
-    """Counts for one run: unsurveyed wards with the true y in mean +/- 1.96 std, at the calibration hours.
-
-    `snapshots` has (hours used, mean, std, surveyed) for each step of the run. The map in effect
-    at an hour is the map after the last survey that was complete at that hour.
-    """
+    """Counts for one run: unsurveyed wards with the true y in mean +/- 1.96 std, at the calibration hours."""
     hours = np.array([s[0] for s in snapshots])
     out = {}
     for h in EV["calibration_hours"]:

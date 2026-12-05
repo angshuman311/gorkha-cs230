@@ -133,16 +133,7 @@ def table_folder() -> Path:
 
 
 def make_folder(verbose: bool = True) -> dict:
-    """Make the table folder of the A second call changes no file. Returns the record.
-
-    The loader of src/world.py needs three things in road_damage.folder.
-        points.parquet       The points of each table. A copy of the file of study 1 (cost_tables_base).
-        one file for each road state   The loader counts them. the campaign world has no table of hours for each
-                             road state (plan D3). Each file is a marker of the shape (1, 1) with the value NaN.
-                             A reader of a real table stops on the shape.
-        manifest.json        The entry risk_in_clock for the check of the loader.
-    The function also copies nodamage_car.npy from the folder of the base world if that file is there (plan D5).
-    It never replaces a file that differs. It stops in that case."""
+    """Make the table folder of the A second call changes no file. Returns the record."""
     import shutil
     import numpy as np
     rd = _world_raw()["road_damage"]
@@ -311,12 +302,7 @@ def check_area(area, multi) -> dict:
 
 
 def prelude(gpu=None, keep_argv=None):
-    """Start the campaign world in this process. Run it before the first import of multi or planner.
-
-    It sets the world file worlds/nepal_2015_score.yaml and the clock, loads the area, and then sets area.survey to
-    the hours of rule S4 and fleet.hold_out to False. It also marks the prelude of setup_base as done. Thus
-    setup_base.start_area() and the reused modules of the base world keep this world and this area.
-    `gpu` keeps the GPU visible. `keep_argv` keeps the command line for src/planner.py. Returns src/world."""
+    """Start the campaign world in this process. Run it before the first import of multi or planner."""
     world = _env_prelude(gpu=gpu, keep_argv=keep_argv)
     if not _STATE["area"]:
         import multi
@@ -348,10 +334,7 @@ def check_scales(world_obj) -> None:
 
 
 def start(threads: int = 8, cls=None):
-    """Start one process of the Returns (P, multi, world).
-
-    `world` is an object of the class map_world.World (build stage 3). `cls` replaces the class (tests).
-    A second call returns the same object."""
+    """Start one process of the Returns (P, multi, world)."""
     multi, _ = start_area()
     P = planner()
     import torch

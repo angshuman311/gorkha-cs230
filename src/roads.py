@@ -27,12 +27,7 @@ _ROADS: dict = {}
 
 
 class Roads3(RDB.Roads):
-    """The sections of the campaign world (roads and trails) and the draws of the road state.
-
-    Fields that the parent does not have. is_road (S,) bool, true for a section on a vehicle edge.
-    hours (S, 2) float64, the base hours of each section. Column 0 is the direction u to v.
-    The field `drive` is equal to `hours`. It keeps the name of the parent for the reused code.
-    """
+    """The sections of the campaign world (roads and trails) and the draws of the road state."""
 
     def __init__(self, world_file=None, folder=None):
         # The parent constructor keeps only vehicle edges and reads row 1 of the curve. This constructor
@@ -97,10 +92,7 @@ class Roads3(RDB.Roads):
 
     @staticmethod
     def draw_accuracy(accuracy_seed) -> float:
-        """The report accuracy of one campaign, uniform on 0.6 to 0.8 (rule T5, plan choice A3).
-
-        `accuracy_seed` is an integer or a list of integers. The same seed gives the same value.
-        Only the campaign factory and the tests call this function. No planner input may hold the result."""
+        """The report accuracy of one campaign, uniform on 0.6 to 0.8 (rule T5, plan choice A3)."""
         words = [int(accuracy_seed)] if np.isscalar(accuracy_seed) else [int(x) for x in accuracy_seed]
         if any(x < 0 for x in words):
             raise ValueError("each word of the accuracy seed must be 0 or more")
@@ -108,12 +100,7 @@ class Roads3(RDB.Roads):
         return float(lo + (hi - lo) * np.random.default_rng([ACCURACY_SEED] + words).random())
 
     def campaign_bits(self, kind: str, k: int, accuracy_seed, draw: int = 0) -> tuple:
-        """The true bits and the reported bits of one campaign. Returns (truth, report), each (S,) bool.
-
-        kind, k         The true road state.
-        accuracy_seed   The seed of the accuracy draw of this campaign (see draw_accuracy).
-        draw            The report draw of this true state, as in report_numbers of the parent.
-        The function does not return the accuracy. The caller gets the two bit arrays only."""
+        """The true bits and the reported bits of one campaign. Returns (truth, report), each (S,) bool."""
         alpha = self.draw_accuracy(accuracy_seed)
         return self.truth_bits(kind, k), self.report_bits(kind, k, alpha, draw)
 

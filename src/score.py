@@ -25,10 +25,7 @@ def _col(z, nb: int) -> np.ndarray:
 
 
 def arrays_of(env) -> dict:
-    """The arrays that the score reads from a campaign object, or from a dictionary with the same keys.
-
-    The keys are done_at (B, N), y (B, N) and iso_w (B, municipalities). the campaign world has no hand-in.
-    A campaign with the array handed_at is a campaign of the base world, and the function stops."""
+    """The arrays that the score reads from a campaign object, or from a dictionary with the same keys."""
     get = (lambda key: env.get(key)) if isinstance(env, dict) else (lambda key: getattr(env, key, None))
     if get("handed_at") is not None:
         raise SystemExit("STOP. score got a campaign with the array handed_at. the campaign world has no hand-in")
@@ -43,10 +40,6 @@ def arrays_of(env) -> dict:
     return {"done_at": done_at, "y": y, "iso_w": get("iso_w")}
 
 
-def no_survey(env) -> dict:
-    """The arrays of the same campaigns with no survey (for S0 and for tests)."""
-    arr = arrays_of(env)
-    return {"done_at": np.full(arr["y"].shape, np.inf), "y": arr["y"], "iso_w": arr["iso_w"]}
 
 
 def end_hours(done_at, t_end: float = CLOCK) -> list:
@@ -68,12 +61,8 @@ def end_hours(done_at, t_end: float = CLOCK) -> list:
 
 
 class Store:
-    """The map estimates that the campaign loop got from the map model, for the reuse in the score (orders fix 1).
-
-    The loop calls add() with each estimate that it computes. An entry holds the hour, the set of the surveyed
-    wards of that pass, and (mean, std) as float32. The score asks with the set of the wards whose survey ended
-    at or before a survey end hour. It gets an entry only if the two sets are equal. So an estimate from another
-    state of the campaign is never used. The store holds no truth."""
+    """The map estimates that the campaign loop got from the map model, for the reuse in the score (orders fix
+    1)."""
 
     def __init__(self, b: int):
         self.b = int(b)
@@ -113,11 +102,7 @@ class Store:
 
 
 def estimate(world, info, known, rows=None, store: Store = None) -> tuple:
-    """The estimate (mean, std) of the map model for the surveyed wards `known`, as float64 arrays (R, N).
-
-    `rows` are the campaign rows of `known` (the default is each campaign). The model gets the sample share
-    info.y_obs on the surveyed wards and 0 on the other wards. The truth is not an input (rule P4).
-    Returns (mean, std, fresh). fresh (R,) is true for a row with a new pass of the map model."""
+    """The estimate (mean, std) of the map model for the surveyed wards `known`, as float64 arrays (R, N)."""
     known = np.asarray(known, dtype=bool)
     rows = np.arange(len(known)) if rows is None else np.asarray(rows, dtype="int64").reshape(-1)
     assert len(rows) == len(known)
@@ -138,32 +123,11 @@ def estimate(world, info, known, rows=None, store: Store = None) -> tuple:
     return mean, std, need
 
 
-def errors_at(world, env, info, hour, store: Store = None) -> dict:
-    """The ward errors at one hour (one number, or one number for each campaign). Arrays of shape (B, N).
-
-    known is done_at <= hour. err is the error of EACH ward in equivalent houses, also of a surveyed ward."""
-    arr = arrays_of(env)
-    hour = _col(hour, len(arr["y"]))
-    known = arr["done_at"] <= hour[:, None] + EPS
-    mean, std, fresh = estimate(world, info, known, None, store)
-    return {"known": known, "mean": mean, "std": std, "fresh": fresh,
-            "err": ward_error(world.area, arr["y"], mean, std)}
 
 
 def curve(world, env, info, store: Store = None, t_end: float = CLOCK) -> dict:
-    """The map error of each campaign at each of its survey end hours. This is the base of the score and of
-    the rewards.
-
-    Let n_i be the count of distinct survey end hours of campaign i and R the largest n_i. Keys of the result.
-        n        (B,)       n_i
-        t        (B, R + 2) t[:, 0] = 0, then the end hours, then t_end. Each place after n_i + 1 holds t_end too
-        em       (B, R + 1) sum over all wards of err_i at t_j. A place after n_i repeats the last value
-        emv      (B, R + 1) the same sum with the factor (1 + v_i)
-        charge   (B, R + 1) c_u times the units of the wards with no survey at t_j
-        fresh    count of the estimates from a new pass of the map model
-        stored   count of the estimates from the store
-        passes   count of the calls of the map model
-    One call of the map model serves stretch j of each campaign that needs a new estimate."""
+    """The map error of each campaign at each of its survey end hours. This is the base of the score and of the
+    rewards."""
     area = world.area
     arr = arrays_of(env)
     done_at, y = arr["done_at"], arr["y"]
@@ -200,18 +164,7 @@ def curve(world, env, info, store: Store = None, t_end: float = CLOCK) -> dict:
 
 def score(world, env, info, store: Store = None, a: float = ST.A, b: float = ST.B, k: float = ST.K_UNSAFE,
           curve_: dict = None) -> dict:
-    """The score of each campaign and its four terms, each of shape (B,). S = integral + d130 + d260 + unsafe.
-
-    integral   The exact mean of E over the 280 hours (rule P3). The sum over the stretches between two survey
-               ends of E at the start of the stretch times the hours of the stretch, divided by 280.
-    d130       a E_v(130). The estimate is that of the last survey end at or before hour 130.
-    d260       b E_v(260), in the same form.
-    unsafe     k times the unsafe houses (with the low income factor) of the wards with no survey by hour 280.
-    `env` is a campaign object or a dictionary with done_at, y and iso_w. `info` gives y_obs, s_true, v and v_m.
-    `store` is the store of the campaign loop. a, b and k are numbers, or one number for each campaign.
-    `curve_` is a result of curve() for the same campaigns. With it the function runs no map model pass.
-    More keys. E_v_130, E_v_260, open_at_end (wards with no survey by hour 280), ends (count of distinct survey
-    end hours), E_start and E_end (E at hour 0 and after the last survey end)."""
+    """The score of each campaign and its four terms, each of shape (B,). S = integral + d130 + d260 + unsafe."""
     area = world.area
     arr = arrays_of(env)
     done_at = arr["done_at"]
@@ -247,23 +200,7 @@ def score(world, env, info, store: Store = None, a: float = ST.A, b: float = ST.
 
 def rewards_of(world, env, info, store: Store = None, a: float = ST.A, b: float = ST.B, k: float = ST.K_UNSAFE,
                curve_: dict = None) -> dict:
-    """The reward of the survey of each ward of a finished batch of campaigns, in equivalent houses.
-
-    The reward of a survey is the fall of the score that the survey causes. Let t be its end hour.
-        mean term      The fall of the summed ward error at t, times (280 - t) / 280. The fall is the difference
-                       of the two estimates before and after t, which the score already has. Plus the charge
-                       of the ward, c_u units_i (280 - t) / 280.
-        deadline terms If t <= 130, a times the fall of the summed ward error with the factor (1 + v), plus
-                       a c_u units_i (1 + v_m). The same with b for t <= 260.
-        unsafe term    k n_i s_i (1 + v_i).
-    The falls are taken in the order of the survey ends. Surveys that end at the same hour share the fall of
-    the ward errors of that hour in equal parts. The charge part and the unsafe part are direct.
-    A fall of the ward errors can be below 0 (a sample can move the estimate away from the truth).
-    Returns reward (B, N), 0 for a ward with no survey by hour 280. parts, a dictionary with the reward of each
-    score term (integral, d130, d260, unsafe), each (B, N). extra (B,), the part of the fall that no survey holds.
-    It is 0 in this world, because each change of the map belongs to a survey end. S0 (B,), the score with no
-    survey. S (B,), the score of the campaign. score, the dictionary of score(). curve, the result of curve().
-    For each campaign, reward.sum() + extra = S0 - S."""
+    """The reward of the survey of each ward of a finished batch of campaigns, in equivalent houses."""
     area = world.area
     arr = arrays_of(env)
     done_at = arr["done_at"]

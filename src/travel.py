@@ -8,7 +8,6 @@ import time
 from pathlib import Path
 
 import numpy as np
-from scipy.sparse import csr_matrix
 from scipy.sparse.csgraph import dijkstra
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -160,18 +159,7 @@ def array_hash(folder=None) -> str:
 # =====================================================================================================
 
 class Router3:
-    """The fixed arrays of travel_tables.npz and the form of the graph.
-
-    Fields. P points, E end nodes, S sections, KP = P + E key places.
-    T0 (KP, KP) float64. sec_a, sec_b (S,) end node index 0 to E - 1 of each section. sec_hours (S, 2),
-    column 0 is the direction a to b. is_road (S,) bool. q (S,) block chance before the event.
-    end_sections, a list with the sections at each end node. end_point (E,), the point with the lowest hours
-    from each end node with each section removed.
-    Section direction d below S goes from a to b. Direction S + s goes from b to a. sa, sb, sd (2S,) hold the
-    start end node, the far end node and the hours of each direction.
-    Graph nodes. 0 to E - 1 the end nodes. E + d the node of section direction d. N0 + x the start node of the
-    key place x.
-    """
+    """The fixed arrays of travel_tables.npz and the form of the graph."""
 
     def __init__(self, folder=None):
         folder = Path(folder) if folder else default_folder()
@@ -223,9 +211,6 @@ class Router3:
         if not (np.array_equal(roads.edge, self.sec_edge) and np.array_equal(roads.end_node, self.end_node)):
             raise SystemExit("STOP: travel_tables.npz belongs to other sections. Run python src/travel.py build")
 
-    def place_of_end(self, e: int) -> int:
-        """The key place of the end node e."""
-        return self.P + int(e)
 
 
 def router(folder=None) -> Router3:
@@ -241,17 +226,7 @@ def router(folder=None) -> Router3:
 # =====================================================================================================
 
 class Belief3:
-    """The believed state of each section of one campaign, and the travel hours under it.
-
-    Fields. bits (S,) bool, true if the section is believed blocked. observed (S,) bool. version rises when a
-    believed bit changes. seen rises when a section is observed for the first time.
-    The object gets the report bits only. It never gets the report accuracy.
-    A result of row, rows or risk is a cached array. Do not write to it.
-
-    Cache. Each searched place keeps its search tree. A new block removes only the trees that use the
-    blocked section. The other trees stay valid, because a removed edge outside a tree changes no hours.
-    A section that changes from blocked to open removes each tree.
-    """
+    """The believed state of each section of one campaign, and the travel hours under it."""
 
     def __init__(self, router: Router3, report_bits):
         r = self.router = router
@@ -372,9 +347,6 @@ class Belief3:
         self._search(places)
         return np.stack([self._tree[p]["hours"] for p in places]) if places else np.zeros((0, self.router.P))
 
-    def no_way(self, place: int) -> np.ndarray:
-        """True for each point with no believed ground way from the place (P,)."""
-        return ~np.isfinite(self.row(place))
 
     def risk(self, place: int) -> tuple:
         """(risk, count), each (P,). The sum of the block chance and the count of the sections on the believed
@@ -408,19 +380,7 @@ class Belief3:
     # ---- routes ----
 
     def route(self, place: int, target: int):
-        """The ordered steps of the believed fastest way from a key place to the point `target`.
-
-        Returns None if the point has no believed way. Else a dict with these keys.
-            start (key place), target (point), hours (believed hours of the full way), version.
-            kind (n,) int8. 0 hop (a part with no section), 1 section.
-            frm, node (n,) int32. The key place at the start and at the end of each step. For a section step
-                            frm is the near end node and node is the far end node.
-            sec (n,) int32 the section of a section step, else -1. dir (n,) int8, 0 for a to b.
-            t0, t (n,) float64. Believed hours from the start at the start and at the end of each step.
-        Each section of a route is believed open. A team reaches the section of step i at the hour t0[i],
-        at the key place frm[i]. The last step ends at the target at the hour `hours`.
-        A route from a point to itself has no step.
-        """
+        """The ordered steps of the believed fastest way from a key place to the point `target`."""
         r = self.router
         P, E, S = r.P, r.E, r.S
         place, target = int(place), int(target)

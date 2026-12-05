@@ -10,7 +10,6 @@ import argparse
 import hashlib
 import json
 import math
-import os
 import platform
 import sys
 import time
@@ -201,10 +200,7 @@ LEG_KEYS = ("k", "ward", "x", "hour", "end", "board", "land", "a_pt", "b_pt", "a
 
 
 def curve_with_trace(SC, wobj, env, info, store):
-    """SC.curve, and the estimates (mean, std) of each survey end that the curve reads.
-
-    The function records the results of SC.estimate during the curve call. So the trace costs no new pass of the
-    map model, and it holds exactly the estimates of the score. Returns (curve, list of (rows, mean, std))."""
+    """SC.curve, and the estimates (mean, std) of each survey end that the curve reads."""
     import numpy as np
     rec = []
     orig = SC.estimate
@@ -225,13 +221,7 @@ def curve_with_trace(SC, wobj, env, info, store):
 
 
 def trace_of(world, env, info, c, rec, i: int) -> dict:
-    """The arrays of campaign i of a batch, for any curve after the run.
-
-    Survey ends. t (n + 2) the hours 0, each distinct survey end, 280. em, emv and charge (n + 1) the score sums
-    at each of those hours. mae and mae_n (n + 1) the house-weighted and the plain mean absolute error of the
-    map mean. surveyed (n + 1) the count of surveyed wards. mean and std (n + 1, N) float16, the map estimate.
-    Wards. y, y_obs, s_true, s_obs, v, sample, done_at (N). Legs. one row for each booked leg (LEG_KEYS).
-    Roads. truth and report (S,) packed bits of the blocked sections."""
+    """The arrays of campaign i of a batch, for any curve after the run."""
     import numpy as np
     n_i = int(c["n"][i])
     N = env.y.shape[1]

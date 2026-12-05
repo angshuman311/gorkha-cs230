@@ -65,11 +65,7 @@ def p_severe(pga_g, theta, beta):
 # ---------------------------------------------------------------------------
 
 def reference_grid(wards: gpd.GeoDataFrame) -> tuple:
-    """Transform, height, and width of the 30 m grid that contains all wards.
-
-    The grid is a whole number of image tiles (32 x 32 pixels). A margin of two tiles is on
-    each side. The pixel edges are at 15 m plus a multiple of 30 m, as in Landsat scenes.
-    """
+    """Transform, height, and width of the 30 m grid that contains all wards."""
     size = PIXEL * TILE
     x0, y0, x1, y1 = wards.total_bounds
     left = np.floor(x0 / size) * size - 2 * size - PIXEL / 2

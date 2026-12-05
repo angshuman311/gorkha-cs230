@@ -67,11 +67,7 @@ def ward_inputs(env: Campaign, x: np.ndarray, mean: np.ndarray, std: np.ndarray)
 
 def rollout(policy: Policy, model: tnp.TNP, area: StudyArea, districts: list, starts: np.ndarray,
             y_all: np.ndarray, greedy: bool, record: bool = False) -> tuple:
-    """Run a batch of campaigns with the TNP map and the policy.
-
-    Returns the environment and the sum of the log-probabilities of the chosen wards of each
-    campaign. With `record`, the third value has the TNP map of each step for the calibration.
-    """
+    """Run a batch of campaigns with the TNP map and the policy."""
     env = Campaign(area, districts, starts, y_all)
     x = np.zeros((env.b, env.n_max, area.x.shape[1]), dtype="float32")
     x[env.valid] = area.x[env.ward[env.valid]]

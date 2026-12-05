@@ -160,44 +160,14 @@ def build(jobs: int = 4, world_file=None, out=None) -> dict:
     return meta
 
 
-def load_fixed(folder=None) -> dict:
-    """The arrays of fixed_w2.npz."""
-    folder = Path(folder) if folder else R.load().folder
-    with np.load(folder / FIXED_FILE, allow_pickle=False) as z:
-        return {k: (z[k].item() if z[k].ndim == 0 else z[k]) for k in z.files}
 
 
-def load_walk(folder=None) -> np.ndarray:
-    return np.load((Path(folder) if folder else R.load().folder) / WALK_FILE)
 
 
-def load_nodamage(folder=None) -> np.ndarray:
-    return np.load((Path(folder) if folder else R.load().folder) / NODAMAGE_FILE)
 
 
-def min_plus(a: np.ndarray, b: np.ndarray) -> np.ndarray:
-    """out[i, j] = the lowest a[i, k] + b[k, j] over k."""
-    out = np.full((a.shape[0], b.shape[1]), np.inf)
-    for k in range(a.shape[1]):
-        np.minimum(out, a[:, k, None] + b[None, k, :], out=out)
-    return out
 
 
-def join_sections(t: np.ndarray, fixed: dict, sec_hours: np.ndarray, use=None) -> np.ndarray:
-    """Hours between the points when each section of `use` is an edge with the hours sec_hours, in one travel state.
-
-    `t` is CC0 or NN0. With sec_drive and each section this gives the car table of the state with no block.
-    With sec_walk and each section it gives the walk table. The function is a check and a reference for step A3.
-    """
-    P = int(fixed["n_points"])
-    a, b = fixed["sec_a"] - P, fixed["sec_b"] - P
-    use = np.ones(len(a), dtype=bool) if use is None else np.asarray(use, dtype=bool)
-    m = t[P:, P:].copy()
-    np.minimum.at(m, (a[use], b[use]), sec_hours[use, 0])
-    np.minimum.at(m, (b[use], a[use]), sec_hours[use, 1])
-    for k in range(len(m)):                                             # lowest hours between each two end nodes
-        np.minimum(m, m[:, k, None] + m[None, k, :], out=m)
-    return np.minimum(t[:P, :P], min_plus(min_plus(t[:P, P:], m), t[P:, :P]))
 
 
 def main(argv=None) -> int:

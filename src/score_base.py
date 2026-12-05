@@ -10,11 +10,7 @@ EPS = 1e-9
 
 
 def arrays_of(env, handin=None) -> dict:
-    """The arrays that the score reads from a campaign object, or from a dictionary with the same keys.
-
-    The key leave is the hour at which a ward leaves the open set and becomes known. With the option handin on it
-    is handed_at (the hour of the hand-in at an office). With the option off it is done_at.
-    handin=None gives on if the campaign has the array handed_at. The option on with no such array stops."""
+    """The arrays that the score reads from a campaign object, or from a dictionary with the same keys."""
     get = (lambda k: env.get(k)) if isinstance(env, dict) else (lambda k: getattr(env, k, None))
     out = {k: get(k) for k in ("done_at", "y", "iso_w")}
     handed = get("handed_at")
@@ -43,11 +39,7 @@ def _np64(z) -> np.ndarray:
 
 
 def belief_at(world, y, done_at, hour: float, beliefs: dict = None) -> tuple:
-    """The estimate (mean, std) of the map model on the wards with done_at <= hour, as float64 arrays (B, N).
-
-    `beliefs` maps an hour to (mean, std) or to (mean, std, valid). valid (B,) marks the campaigns for which the
-    stored estimate is that of this hour. A campaign with no valid entry gets a new pass of the map model.
-    A known ward gets mean = y and std = 0 in each case."""
+    """The estimate (mean, std) of the map model on the wards with done_at <= hour, as float64 arrays (B, N)."""
     b = len(y)
     known = done_at <= hour + EPS
     mean, std, need = np.zeros_like(y), np.zeros_like(y), np.ones(b, dtype=bool)
@@ -92,10 +84,7 @@ def state_at(world, env, info, hour: float, beliefs: dict = None, handin=None) -
 
 def integral(world, env, beliefs: dict = None, t0: float = 0.0, t1: float = SB.CLOCK, marks="default",
              handin=None) -> np.ndarray:
-    """The integral of E from t0 to t1 in house hours, shape (B,). It is an exact sum.
-
-    `marks` are the hours at which the estimates change. The default is each update mark (0, 10, to 270).
-    marks=None gives a new estimate at the end hour of each survey (the study 1 rule, for a test with one campaign)."""
+    """The integral of E from t0 to t1 in house hours, shape (B,). It is an exact sum."""
     area = world.area
     arr = arrays_of(env, handin)
     done_at, y = np.asarray(arr["leave"], dtype="float64"), np.asarray(arr["y"], dtype="float64")
@@ -124,14 +113,7 @@ def integral(world, env, beliefs: dict = None, t0: float = 0.0, t1: float = SB.C
 
 def score(world, env, info, beliefs: dict = None, t0: float = 0.0, t1: float = SB.CLOCK,
           a: float = SB.A, b: float = SB.B, k: float = SB.K_UNSAFE, marks="default", handin=None) -> dict:
-    """The score of each campaign and its four terms, each of shape (B,). S = integral + d130 + d260 + unsafe.
-
-    integral is (1/280) times the integral of E from t0 to t1. d130 is a E_v(130) if t0 < 130 <= t1, else 0.
-    d260 is b E_v(260) if t0 < 260 <= t1, else 0. unsafe is U_v(280) with the weight k if t1 = 280, else 0.
-    `env` is a campaign object or a dictionary with done_at, y and iso_w. `info` gives s_true, v and v_m.
-    `beliefs` is the store of the campaign loop (see belief_at). A mark that is not in the store gets a new pass.
-    `handin` is the option of the hand-in rule (see arrays_of). The store must come from a loop with the same option.
-    With the option on, the key open_at_end counts the wards with no hand-in by hour 280."""
+    """The score of each campaign and its four terms, each of shape (B,). S = integral + d130 + d260 + unsafe."""
     arr = arrays_of(env, handin)
     n_b = len(arr["y"])
     out = {"integral": integral(world, env, beliefs, t0, t1, marks, handin) / SB.CLOCK}
@@ -155,12 +137,7 @@ def score(world, env, info, beliefs: dict = None, t0: float = 0.0, t1: float = S
 
 
 def expected_leave(env):
-    """The hour at which each ward leaves the open set if no team makes a new survey, shape (B, N), or None.
-
-    For a ward with a hand-in hour it is that hour. For a result that a team carries (and for a survey in
-    progress) it is the hour at which the team is free, plus the ground hours from its place to the nearest office.
-    A value above the last hour is infinite. An open ward with no claim is infinite.
-    The function needs a campaign object with the hand-in state. A dictionary gives None."""
+    """The hour at which each ward leaves the open set if no team makes a new survey, shape (B, N), or None."""
     if isinstance(env, dict) or not all(hasattr(env, x) for x in ("handed_at", "carrier", "clock", "pos", "office_of")):
         return None
     handed, done = np.asarray(env.handed_at, dtype="float64"), np.asarray(env.done_at, dtype="float64")
@@ -180,17 +157,7 @@ def expected_leave(env):
 
 def partial(world, env, info, beliefs: dict = None, t0: float = 0.0, h: float = SB.CLOCK,
             a: float = SB.A, b: float = SB.B, k: float = SB.K_UNSAFE, handin=None) -> dict:
-    """The objective J of a rollout of the search from the hour t0 to the mark h, shape (B,).
-
-    J = (1/280) integral of E from t0 to h + a E_v(130) if t0 < 130 <= h + b E_v(260) if t0 < 260 <= h + terminal.
-    terminal = E(h) (280 - h) / 280 + a E_v(h) if h < 130 + b E_v(h) if h < 260 + k U_v(h).
-    The terminal part holds the state of hour h to the end. For h = 280 it is k U_v(280) and J is exact.
-    All terms use env.y and info.s_true, which are sampled values in a rollout.
-    Hand-in rule. With the option on and a campaign object, the terminal part does not hold a carried result open
-    to the end. Each ward leaves the open set at expected_leave. The integral part counts its hours from h to that
-    hour, and each later deadline and the unsafe term count the ward only if that hour is after them. The estimate
-    stays that of the mark h. A result that a team carries at h thus has the value of a direct trip to the nearest
-    office, and the hour h of the cut does not favor a candidate."""
+    """The objective J of a rollout of the search from the hour t0 to the mark h, shape (B,)."""
     assert abs(h / SB.MARK - round(h / SB.MARK)) < 1e-9, "h must be an update mark"
     out = score(world, env, info, beliefs, t0, h, a, b, k, handin=handin)
     later = None if abs(h - SB.CLOCK) < EPS or not arrays_of(env, handin)["handin"] else expected_leave(env)

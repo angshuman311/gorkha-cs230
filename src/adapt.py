@@ -22,22 +22,6 @@ def trend_net(x_dim: int) -> nn.Module:
     return nn.Sequential(nn.Linear(x_dim, A["trend_hidden"]), nn.Tanh(), nn.Linear(A["trend_hidden"], 1))
 
 
-def pretrain_trend(area) -> None:
-    """Train the small networks on the mean of the simulated maps: a sensible map before any survey."""
-    maps = np.load(PROCESSED / "maps_train.npy")
-    target = torch.as_tensor(maps.mean(axis=0), dtype=torch.float32)
-    x = torch.as_tensor(area.x, dtype=torch.float32)
-    w = torch.as_tensor(area.n / area.n.mean(), dtype=torch.float32)
-    states = []
-    for m in range(A["trend_members"]):
-        torch.manual_seed(CFG["seed"] + m)
-        net = trend_net(x.shape[1])
-        opt = torch.optim.Adam(net.parameters(), lr=3e-3, weight_decay=1e-4)
-        for _ in range(1500):
-            loss = (w * (torch.sigmoid(net(x).squeeze(-1)) - target) ** 2).mean()
-            opt.zero_grad(); loss.backward(); opt.step()
-        states.append(copy.deepcopy(net.state_dict()))
-    torch.save({"states": states, "x_dim": x.shape[1], "fit_mse": float(loss)}, PRETRAINED)
 
 
 class NeuralKriging:
@@ -62,12 +46,7 @@ class NeuralKriging:
         self.trend, self.trend_var = p.mean(axis=0), p.var(axis=0)
 
     def fit(self, surveyed: np.ndarray, y: np.ndarray, seed: int = 0) -> None:
-        """Train the networks again on the surveyed wards, each one from its pretrained weights.
-
-        Two penalties hold the networks back: one keeps the weights near the pretrained weights, and
-        one (L1 on the input weights) removes inputs that do not help. The penalties get weaker as the
-        number of surveyed wards grows.
-        """
+        """Train the networks again on the surveyed wards, each one from its pretrained weights."""
         k = len(surveyed)
         if k < A["trend_fit_min_surveys"]:              # with few surveys the pretrained trend is better (tuned on simulated maps)
             return

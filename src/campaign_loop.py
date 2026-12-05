@@ -6,7 +6,6 @@ import time
 import numpy as np
 import torch
 
-import settings as ST
 import greedy as GR
 import score as SC
 
@@ -20,17 +19,7 @@ WHY_WAIT = 3                                      # the value of env.why() for a
 
 
 def cause_of(env, Q: dict, rows: np.ndarray, first: np.ndarray) -> list:
-    """The cause of the decision of the deciding team in the campaigns `rows`. A list of names.
-
-    The loop finds the cause from the public state of the campaign, not from a label of the campaign.
-    missed block   The quote has the event 2 for the team.
-    start          The first decision of the team, at hour 0.
-    survey end     The team is at a ward, and the survey of that ward ended at this hour.
-    end of a wait  None of the three, and env.why() names the end of a wait. The campaign class keeps the wait
-                   of study 1: a team with no feasible ward waits if a ward can fit later, and an event wakes it.
-                   Rule C4 does not name this cause. The loop counts it apart.
-    other          None of these.
-    `first` (B, K) is true for a team with no decision so far."""
+    """The cause of the decision of the deciding team in the campaigns `rows`. A list of names."""
     event = np.asarray(Q["event"]) if "event" in Q else np.zeros(env.b, dtype="int64")
     why = np.asarray(env.why()) if hasattr(env, "why") else None
     n = env.done_at.shape[1]
@@ -54,33 +43,7 @@ def cause_of(env, Q: dict, rows: np.ndarray, first: np.ndarray) -> list:
 @torch.no_grad()
 def run(world, env, policy, info, greedy: bool = True, stop_hour: float = None, hook=None, max_steps: int = None,
         store=None, keep: bool = False, state: dict = None) -> dict:
-    """Run the campaigns of `env` with the policy. Returns a dictionary.
-
-    world       A greedy.RuleWorld or a policy_net.PlannerWorld.
-    policy      An object with act(world, obs, full, greedy). A planner.Policy or a policy_net.PolicyW3.
-    info        The surveys.Info of the campaigns. The loop reads it only through view() and model_input().
-    greedy      True takes the most probable choice of each part. False draws each part.
-    stop_hour   A campaign makes no decision at or after this hour. It stays in its state. A second call of
-                run with `state` = the result of the first call continues it.
-    hook        Optional function hook(state) before each step, for tests. state is a dictionary.
-    max_steps   The loop stops after this count of steps (tests).
-    store       A score.Store. None makes a new one.
-    keep        True keeps the inputs and the choice of each decision for the training (key records).
-    state       The result of an earlier call for the same campaigns (it gives the estimate, the store and the
-                lists).
-
-    Keys of the result.
-        env, store            The campaign object and the store of the map estimates.
-        lists                 For each campaign a list of (decision hour, team, ward, transport, cause, booked
-                              end hour of the survey). The cause is one of ALL_CAUSES.
-        decisions (B,)        Count of decisions.       causes  {cause: (B,) count}.
-        flights (B,)          Count of decisions with a flight.
-        passes (B,)           Map model passes of each campaign.      steps   Count of loop steps.
-        timing                Seconds of each part, and the count of map model calls.
-        mean, std, known      The estimate and the surveyed wards of the last decision of each campaign.
-        records               With keep. A list with one dictionary for each step. It has the tensors of
-                              policy_net.batch_of for the campaigns that decided, plus row, step, hour,
-                              team, ward and transport."""
+    """Run the campaigns of `env` with the policy. Returns a dictionary."""
     GR.check_campaign(env)
     dev, b, n = world.device, env.b, world.n
     if info is None or not hasattr(info, "model_input"):
@@ -183,12 +146,7 @@ def run(world, env, policy, info, greedy: bool = True, stop_hour: float = None, 
 
 
 def decision_rewards(out: dict, reward) -> list:
-    """The reward of each decision of run(), from the reward of each ward (score.rewards_of, key reward).
-
-    Returns for each campaign an array with one value for each item of out["lists"]. The reward of a ward goes
-    to the last decision that booked the ward. An earlier booking of the same ward ended at a missed block, so
-    it has no survey and gets 0. The sum over the decisions of a campaign equals reward.sum() of that campaign,
-    if each survey of the campaign was booked by this loop."""
+    """The reward of each decision of run(), from the reward of each ward (score.rewards_of, key reward)."""
     reward = np.asarray(reward, dtype="float64")
     res = []
     for i, rows in enumerate(out["lists"]):
@@ -202,19 +160,5 @@ def decision_rewards(out: dict, reward) -> list:
     return res
 
 
-def surveys_of(out: dict) -> list:
-    """For each campaign the wards of its decisions, in the order of the decisions."""
-    return [[item[2] for item in rows] for rows in out["lists"]]
 
 
-def same_decisions(x: dict, y: dict) -> bool:
-    """True if two results of run() have the same hour, team, ward and transport in each decision."""
-    if len(x["lists"]) != len(y["lists"]):
-        return False
-    for ra, rb in zip(x["lists"], y["lists"]):
-        if len(ra) != len(rb):
-            return False
-        for u, v in zip(ra, rb):
-            if u[1:4] != v[1:4] or abs(u[0] - v[0]) > 1e-9:
-                return False
-    return True
