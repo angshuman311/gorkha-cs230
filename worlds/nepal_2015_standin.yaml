@@ -1,0 +1,144 @@
+# A STAND-IN world for the tests of build step 5 (the helicopter world). Select it with
+# GORKHA_WORLD=worlds/nepal_2015_standin.yaml. It is not the world of study 1.
+# The helicopter world, the teams and the score follow DEVIATIONS.md E30 (D1 to D15), E30a, E30c and E31 J8.
+# The road part is the reference world: the cost tables of today (946 points, risk factor in the hours, old speeds).
+# Thus each ground hour is a number of the stand-in. The landing rows are Kathmandu (air point at the airport, the one
+# fuel place) and the 66 mapped objects at the point of their ward (worlds/nepal_2015/places_standin.csv).
+# Step 3 writes the new tables and the new world file. Then each test of step 5 runs again on them.
+format: gorkha-world/2
+name: nepal_2015_standin
+note: "Stand-in for the step 5 tests: the helicopter world of E30 on the cost tables of 10 October 2026."
+
+area:
+  crs: "EPSG:32645"
+  units_file: data/processed/wards.gpkg
+  unit_id: ward_id
+  group_id: vdcmun_id
+  group_name: vdcmun_name
+  region: district
+  houses: n
+  inputs_file: data/processed/features.parquet
+  input_prefixes: [z_, img_]
+  point_columns: [point_x, point_y]
+  input_groups_file: data/processed/input_groups.csv
+  input_register_file: worlds/nepal_2015/input_register.csv
+  build_config: config.yaml              # settings of the data build of this area
+
+maps:
+  train: data/processed/maps_train.npy
+  validation: data/processed/maps_val.npy
+  truth: data/processed/labels_test.parquet   # the loader never opens this file
+
+network:
+  edges_file: data/processed/network_region_v2_edges.parquet
+  nodes_file: data/processed/network_region_v2_nodes.parquet
+  class_table: worlds/nepal_2015/road_classes.csv
+  region_margin_km: 10
+
+walk:
+  max_kmh: 6
+  slope_factor: 3.5
+  offset: 0.05
+  max_grade: 0.6
+  min_grade_length_m: 30.0
+  access_kmh: 4
+  link_kmh: 4
+  detour_factor: 1.3
+  join_gap_m: 1000
+  risk: 1.5                 # risk factor of a walking edge at grade 0
+  risk_steep: 2.0           # risk factor at `steep_grade` or more
+  steep_grade: 0.3
+
+road_damage:
+  folder: data/processed/scenarios
+  file_pattern: "{kind}_{number:03d}.npy"
+  states: {train: 96, test: 30, obs: 1}
+  split:
+    training: {kind: train, first: 0, last: 89}
+    validation: {kind: train, first: 90, last: 95}
+    test: {kind: test, first: 0, last: 29}
+  risk_in_clock: true       # the hours of a table are travel hours times the risk factor
+  generator:
+    hazard_file: data/raw/landslides/Full20170209.shp
+    seed_words: {train: 0, test: 1}       # the seed is [config seed, word, number]
+    volume_a: 0.146
+    volume_g: 1.332
+    curves_file: worlds/nepal_2015/damage_curves.csv
+    near_m: 100
+    near_factor: 2.0
+    limited_cost_factor: 3.0
+    serious_cost_factor: 4.0
+    destroyed_foot_factor: 8.0
+    extreme_volume_m3: 100000
+    extreme_blocks_trails: false
+    damage_on_section: true
+    extreme_blocks_roads: false
+  observed:
+    impassable_file: data/raw/hdx_roads/impassable/Impassable_Roads_Nepal_April_28th_2015.shp
+    match_m: 40.0
+    min_share: 0.2
+
+access_rules:
+  - name: chumanubri
+    units: [360501, 360502, 360503, 360504, 360505, 360506, 360507]
+    min_ground_hours: 50.0
+    source: "Al Jazeera, 22 September 2015, Flying over Nubri valley in Nepal: the earthquake destroyed the bridges to Arughat"
+
+places:
+  file: worlds/nepal_2015/places_standin.csv
+  use_rows_outside_main_world: false     # switch M3 off (S5-13)
+  landing_source: {file: data/processed/landing_places.parquet, types: [helipad, heliport, aerodrome]}
+
+teams:
+  count: 11
+  persons: 2                # E30: teams of 2 persons, 2 teams in one job
+  start_sets:
+    - {label: "all at Kathmandu", places: [kathmandu]}
+    - label: "one at each headquarters"
+      places: [gorkha_bazar, dhading_besi, bidur, dhunche, chautara, charikot, manthali, okhaldhunga, hetauda, sindhulimadhi, dhulikhel]
+  main_start: "all at Kathmandu"
+
+clock:
+  budget_hours: 200
+  work_hours_per_day: 10    # a label for the report only
+  start_date: "2015-05-16"
+
+survey:
+  hours_per_house: 0.001935483870967742
+  hours_per_root_area: 0.00039598255710504647    # hours for each square root of a square metre
+  min_hours: 1.0
+  max_hours: 12.0
+  heavy_grades: [4, 5]
+
+aircraft:
+  rows:                     # E30, D7 (provisional until step 4): 230 km/h, tank 2.87, reserve 0.33, 4 seats, 0.5 h
+    - {name: helicopter_1, start_place: kathmandu, start_hour: 0.0, speed_kmh: 230.0, tank_hours: 2.87, reserve_hours: 0.33, seats: 4, ground_hours: 0.5}
+    - {name: helicopter_2, start_place: kathmandu, start_hour: 0.0, speed_kmh: 230.0, tank_hours: 2.87, reserve_hours: 0.33, seats: 4, ground_hours: 0.5}
+  helicopter_hours: 15.0    # D8, provisional until step 4
+  refuel_hours: 0.5
+
+standard_behaviours:
+  faster_flights_only: true      # on in study 1 (A02 rule 5)
+  equal_hours_tolerance: 0.01
+  shared_flights: true           # S5-4
+
+score:
+  under_factor: 2.0
+  report_factors: [1.0, 1.5, 2.0, 3.0, 5.0]
+  community_share: 0.5
+  unknown_share: 0.1
+  unseen_mode: isolation_power   # E28, S5-5
+  unseen_seen_share: 0.2
+  isolation_exponent: 0.75
+  isolation_floor_hours: 1.0
+  no_ground_path_access_hours: 50.0   # S5-1, E30c C1
+
+report:
+  sets:
+    - {name: chumanubri, groups: [3605]}
+    - {name: dharche, groups: [3606]}
+  route_map_region: Sindhupalchok
+
+machine:
+  memory_limit_gb: null     # the user sets it; null gives the print only
+  batch_campaigns: 48

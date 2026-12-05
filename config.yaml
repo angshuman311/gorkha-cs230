@@ -157,7 +157,7 @@ imagery:
   pca_dim: 32
 
 # README Section 5
-synthetic:
+shaking_damage:
   n_train: 10000
   n_val: 500
   seed_train: 2015
@@ -335,8 +335,8 @@ multi_team:
   tnp_max_steps: 16000
   tnp_stop_patience: 6
   # Map model in use: the file that tnp_full.load_model() loads without an argument. Version 1 is
-  # tnp_full.pt. Version 2 (tnp_full_v2.pt, DEVIATIONS.md E14) is in use only after the user adopts it.
-  tnp_checkpoint: tnp_full_v2.pt
+  # tnp_full.pt. Version 2 (tnp_exact.pt, DEVIATIONS.md E14) is in use only after the user adopts it.
+  tnp_checkpoint: tnp_exact.pt
   # Version 2 of the map model (decision of the user, 2026-10-09): with the probability
   # tnp_small_context_share, a training task has 0 to tnp_small_context_max surveyed wards (uniform).
   # The other tasks have 0 to tnp_max_context_share x 945 surveyed wards, as in version 1. The values
@@ -381,8 +381,8 @@ gdif:
   min_surveys_for_variogram: 10
   max_neighbours: 20              # the notebook uses the 2 to 20 nearest surveyed places
 
-# Simulated maps, version 2: random effects of the new input groups (see src/synthetic2.py).
-synthetic2:
+# Simulated maps, version 2: random effects of the new input groups (see src/simulated_maps.py).
+simulated_maps:
   effect_probability: 0.5
   effect_std: 0.4                   # strength on the logit scale for one standard deviation of the group direction (judgment)
   groups_without_effect: ["Engineering forecast", "Ward size and position"]

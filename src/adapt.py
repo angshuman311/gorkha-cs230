@@ -24,7 +24,7 @@ def trend_net(x_dim: int) -> nn.Module:
 
 def pretrain_trend(area) -> None:
     """Train the small networks on the mean of the simulated maps: a sensible map before any survey."""
-    maps = np.load(PROCESSED / "synthetic2_train.npy")
+    maps = np.load(PROCESSED / "maps_train.npy")
     target = torch.as_tensor(maps.mean(axis=0), dtype=torch.float32)
     x = torch.as_tensor(area.x, dtype=torch.float32)
     w = torch.as_tensor(area.n / area.n.mean(), dtype=torch.float32)

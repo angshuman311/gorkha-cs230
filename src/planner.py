@@ -54,9 +54,9 @@ import tnp
 import tnp_full
 import world
 
-# Settings: the method file methods/planner_v6.yaml (src/world.py, world.method), with the old flat key names
+# Settings: the method file methods/planner_network.yaml (src/world.py, world.method), with the old flat key names
 # (for example pool_range for training.helicopter_hours_range). One run can replace a value with --set key=value.
-METHOD = "planner_v6"
+METHOD = "planner_network"
 PL = world.method(METHOD).flat()
 # The number of worker processes for the world steps of a training update (src/par_rollout.py). The value 1 (the
 # default) keeps the serial path. The value is not part of the method file, so that the method hash does not change.
@@ -319,7 +319,7 @@ class World:
         self.shift = float(multi.shift_of(multi.F0))
         self.fac = float((multi.F0 + 1.0) * norm.pdf(self.shift))             # expected misjudged share for one unit of std
         self.sizes = sizes
-        # The scales of the inputs: the block input_scales of methods/planner_v6.yaml, with the `from_world` values of the
+        # The scales of the inputs: the block input_scales of methods/planner_network.yaml, with the `from_world` values of the
         # present world. A loaded checkpoint can replace them (load_checkpoint).
         self.method = world.method(METHOD)
         self.zero_shot = False

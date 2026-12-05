@@ -39,7 +39,7 @@ def next_ward(name: str, rng, feasible: np.ndarray, surveyed: np.ndarray, std: n
 
 def run_kriging_campaign(area, district: str, start: int, y_all: np.ndarray, name: str, prior: np.ndarray,
                          seed: int) -> dict:
-    """One campaign of one team in one district. `y_all` is the damage map of all wards (real or synthetic)."""
+    """One campaign of one team in one district. `y_all` is the damage map of all wards (real or shaking_damage)."""
     idx = area.index[district]
     env = Campaign(area, [district], np.array([start]), y_all[np.newaxis, :])
     est = KrigingEstimator(area.xy_km[idx], area.forecast[idx], area.n[idx], prior)

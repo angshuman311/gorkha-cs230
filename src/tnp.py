@@ -18,7 +18,7 @@ RESULTS = ROOT / CFG["paths"]["results"]
 T = CFG["tnp"]
 CHECKPOINT = PROCESSED / "tnp.pt"
 DEVICE = "cuda" if torch.cuda.is_available() else "cpu"
-VALIDATE_EACH = 500           # steps between two evaluations on the synthetic validation maps
+VALIDATE_EACH = 500           # steps between two evaluations on the shaking_damage validation maps
 
 
 class ContextAttention(nn.Module):
@@ -121,7 +121,7 @@ def sample_tasks(rng, area, n_maps: int, count: int) -> tuple:
 
 def validation_tasks(area, n_maps: int) -> list:
     """A fixed set of validation tasks: each validation map with each district, one surveyed set each."""
-    rng = np.random.default_rng(CFG["synthetic"]["seed_val"])
+    rng = np.random.default_rng(CFG["shaking_damage"]["seed_val"])
     names = list(area.index)
     tasks = []
     for m in range(n_maps):
@@ -151,8 +151,8 @@ def train() -> None:
     torch.manual_seed(CFG["seed"])
     rng = np.random.default_rng(CFG["seed"])
     area = StudyArea()
-    maps = np.load(PROCESSED / "synthetic_train.npy")
-    val_maps = np.load(PROCESSED / "synthetic_val.npy")
+    maps = np.load(PROCESSED / "shaking_damage_train.npy")
+    val_maps = np.load(PROCESSED / "shaking_damage_val.npy")
     tasks = validation_tasks(area, len(val_maps))
     model = TNP(area.x.shape[1]).to(DEVICE)
     opt = torch.optim.Adam(model.parameters(), lr=T["learning_rate"])

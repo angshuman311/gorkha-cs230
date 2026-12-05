@@ -24,7 +24,7 @@ def variogram(d: np.ndarray, params) -> np.ndarray:
 
 
 def prior_variogram(area) -> np.ndarray:
-    """Prior parameters (partial sill, range, nugget) from the 500 synthetic validation maps.
+    """Prior parameters (partial sill, range, nugget) from the 500 shaking_damage validation maps.
 
     The residual is y - f. The experimental variogram pools all ward pairs of the same district
     over all maps, with the lag bins of pykrige. The fit is the fit function of pykrige.

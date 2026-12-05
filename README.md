@@ -21,12 +21,21 @@ scripts that processed them are not included.
 
 All commands run from the repository root. Set `CUDA_VISIBLE_DEVICES=-1` to run on the CPU.
 
-## Map model
-
-Train the TNP (24,000 steps, about 30 minutes on one GPU). The checkpoint goes to `data/processed/tnp_full_v3n.pt`.
+## Quick start
 
 ```
-python src/world3_tnp_noise.py train
+bash run_evaluation.sh   # reproduce the results of the report from the trained checkpoints
+bash run_training.sh     # train the TNP, the tuned greedy rule and the three planner seeds again
+```
+
+The sections below give the single commands that these two scripts run.
+
+## Map model
+
+Train the TNP (24,000 steps, about 30 minutes on one GPU). The checkpoint goes to `data/processed/tnp_map.pt`.
+
+```
+python src/map_model.py train
 ```
 
 Compare the TNP with G-DIF on 300 fresh simulated maps and on the 2015 damage map:
@@ -40,8 +49,8 @@ python src/compare_gdif.py
 Pure greedy needs no tuning. Tune the greedy rule on the 36 validation campaigns:
 
 ```
-python src/world3_tune_pure.py tune --teams 11
-python src/world3_tune_pure.py tune --teams 5
+python src/tune_greedy.py tune --teams 11
+python src/tune_greedy.py tune --teams 5
 ```
 
 ## Planner
@@ -49,7 +58,7 @@ python src/world3_tune_pure.py tune --teams 5
 Train one seed on one machine, with the rollouts in the same process:
 
 ```
-python src/world3_train.py --tag run1 --seed 1 --updates 450 --roll-port 0
+python src/train_planner.py --tag run1 --seed 1 --updates 450 --roll-port 0
 ```
 
 The report used three seeds, each with one learner pod and several rollout pods. See `pods/`.
@@ -59,31 +68,30 @@ The report used three seeds, each with one learner pod and several rollout pods.
 The validation and test campaigns against pure greedy and tuned greedy:
 
 ```
-python src/world3_eval.py --set validation --policy results/world3/train/run1/u0440.pt
-python src/world3_eval.py --set test --policy results/world3/train/run1/u0440.pt --out results/test/run1
-python src/world3_eval.py --set test --policy results/world3/train/run1/u0440.pt --rule tunedpure --out results/test/tuned
+python src/evaluate_planner.py --set validation --policy results/gorkha/train/run1/u0440.pt
+python src/evaluate_planner.py --set test --policy results/gorkha/train/run1/u0440.pt --out results/test/run1
+python src/evaluate_planner.py --set test --policy results/gorkha/train/run1/u0440.pt --rule tunedpure --out results/test/tuned
 ```
 
 The same test campaigns with the 2015 damage map as the hidden truth:
 
 ```
-python src/world3_eval_real.py --policy results/world3/train/run1/u0440.pt --out results/test_real/run1
-python src/world3_eval_real.py --policy results/world3/train/run1/u0440.pt --rule tunedpure --out results/test_real/tuned
+python src/evaluate_real_map.py --policy results/gorkha/train/run1/u0440.pt --out results/test_real/run1
+python src/evaluate_real_map.py --policy results/gorkha/train/run1/u0440.pt --rule tunedpure --out results/test_real/tuned
 ```
 
 The random, nearest-ward and maximum-uncertainty plans:
 
 ```
-python src/world3_eval_plans.py --plans random,nearby,maxvar --out results/plans/test
-python src/world3_eval_plans.py --plans random,nearby,maxvar --real --out results/plans/real
+python src/evaluate_plans.py --plans random,nearby,maxvar --out results/plans/test
+python src/evaluate_plans.py --plans random,nearby,maxvar --real --out results/plans/real
 ```
 
 The selected checkpoints are `run1/u0440.pt`, `run2/u0450.pt` and `run3/u0440.pt`.
 
 ## Layout
 
-- `src/` the code. The `world2_` modules hold shared campaign parts (roads, score, rollouts). The `world3_`
-  modules hold the final campaign, the planner, training and evaluation.
+- `src/` the code. The `*_base` modules hold shared parts of the campaign (roads, travel, score, setup).
 - `config.yaml`, `methods/`, `worlds/` the paths and the settings of the campaign world and the planner.
 - `pods/` scripts for training with rollout workers on several pods.
 

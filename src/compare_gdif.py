@@ -20,8 +20,8 @@ import pandas as pd         # noqa: E402
 import torch                # noqa: E402
 from joblib import Parallel, delayed   # noqa: E402
 
-import synthetic2           # noqa: E402
-import world3_tnp_noise as W3   # noqa: E402
+import simulated_maps           # noqa: E402
+import map_model as MM   # noqa: E402
 from env import StudyArea   # noqa: E402
 
 SIZES = [0, 25, 50, 100, 200, 400]
@@ -75,10 +75,10 @@ def main():
     area = StudyArea()
     n = area.n.astype("float64")
     orders = np.load(ORDERS).astype("int64")[:args.maps]
-    fresh = np.concatenate([synthetic2.chunk((SEED_MAPS, k, 150)) for k in range(2)]).astype("float64")[:args.maps]
+    fresh = np.concatenate([simulated_maps.chunk((SEED_MAPS, k, 150)) for k in range(2)]).astype("float64")[:args.maps]
     d = pd.read_parquet(WARD_DAMAGE, columns=["ward_id", "damage"]).set_index("ward_id").reindex(area.ward_id)
     real = np.repeat(d["damage"].to_numpy("float64")[None], len(orders), 0)
-    bel = W3.NoiseBelief(area.x, area.n)
+    bel = MM.NoiseBelief(area.x, area.n)
 
     rows = []
     for name, ys in (("simulated", fresh), ("2015 map", real)):

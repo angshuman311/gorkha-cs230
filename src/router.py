@@ -138,9 +138,9 @@ def train() -> None:
     rng = np.random.default_rng(CFG["seed"])
     area = StudyArea()
     model = tnp.load_model()
-    maps = np.load(PROCESSED / "synthetic_train.npy")
-    val_maps = np.load(PROCESSED / "synthetic_val.npy")
-    val_episodes = sample_episodes(np.random.default_rng(CFG["synthetic"]["seed_val"]), area, len(val_maps),
+    maps = np.load(PROCESSED / "shaking_damage_train.npy")
+    val_maps = np.load(PROCESSED / "shaking_damage_val.npy")
+    val_episodes = sample_episodes(np.random.default_rng(CFG["shaking_damage"]["seed_val"]), area, len(val_maps),
                                    R["baseline_episodes"])
 
     policy = Policy(area.x.shape[1]).to(DEVICE)

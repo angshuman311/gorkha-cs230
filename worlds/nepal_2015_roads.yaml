@@ -1,0 +1,168 @@
+# The second campaign world of GORKHA (docs/world_v2_rules.md), 22 November 2026.
+# This file is a copy of worlds/nepal_2015.yaml with the changes of the The changes are these.
+#   1. clock.budget_hours is 280 (rules section 3).
+#   2. The road closure model of study 1 is off (rules section 5). No crew clears a road. No trail and no trail bridge
+#      closes. No rule for a road with no path to a town. The code of the road state is src/road_base.py.
+#   3. access_rules is empty. The minimum of 50 ground hours of Chumanubri came from destroyed trail bridges (decision E2).
+#   4. road_damage.folder is data/processed/cost_tables_w2. The fixed tables come from src/car_tables.py.
+#      The network arrays stay those of study 1 (data/processed/cost_tables_base/base.npz and points.parquet).
+#   5. The road states are 96 of the kind train and 30 of the kind test. The observed state of study 1 is not used.
+# Each other value is the value of worlds/nepal_2015.yaml. The sources of those values are in that file.
+# The keys limited_cost_factor, serious_cost_factor and destroyed_foot_factor stay because the loader needs them.
+# No code of the base world reads them. Debris adds no walking time (rules section 6).
+format: gorkha-world/2
+name: nepal_2015_roads
+note: "The second campaign world (docs/world_v2_rules.md). Car rule, 280 hours, no clearing, no trail closure."
+
+area:
+  crs: "EPSG:32645"
+  units_file: data/processed/wards.gpkg
+  unit_id: ward_id
+  group_id: vdcmun_id
+  group_name: vdcmun_name
+  region: district
+  houses: n
+  inputs_file: data/processed/features.parquet
+  input_prefixes: [z_, img_]
+  point_columns: [point_x, point_y]
+  input_groups_file: data/processed/input_groups.csv
+  input_register_file: worlds/nepal_2015/input_register.csv
+  build_config: config.yaml
+
+maps:
+  train: data/processed/maps_train.npy
+  validation: data/processed/maps_val.npy
+  truth: data/processed/labels_test.parquet   # no code of step 3 opens this file
+
+network:
+  edges_file: data/processed/network_region_v2_edges.parquet
+  nodes_file: data/processed/network_region_v2_nodes.parquet
+  class_table: worlds/nepal_2015/road_classes_main.csv     # D5. 30, 20 and 10 km/h
+  added_edges_file: worlds/nepal_2015/road_repair_survey.csv   # E31 J9 and E31c G1. The 69 accepted joins of the road gap
+                                    # study (Survey Department roads of 1992/96). The build adds them as vehicle edges.
+                                    # The sources are in worlds/nepal_2015.yaml
+  region_margin_km: 10
+
+walk:
+  max_kmh: 6
+  slope_factor: 3.5
+  offset: 0.05
+  max_grade: 0.6
+  min_grade_length_m: 30.0
+  access_kmh: 4
+  link_kmh: 4
+  detour_factor: 1.3
+  join_gap_m: 1000
+  trail_time_factor: 1.84           # E31 J1 (replaces 1.5 of E30a). The walk Soti Khola to Chhekampar stays 25.2 h with no
+                                    # near factor. The source and the tests are in worlds/nepal_2015.yaml
+  long_link_rule: keep_if_needed    # E30a. Keep a straight link above 1 km only if a ward needs it
+
+road_damage:
+  folder: data/processed/cost_tables_w2
+  file_pattern: "{kind}_{number:03d}.npy"   # the table of hours of one road state for a team that starts with a car
+  states: {train: 96, test: 30}
+  split:
+    training: {kind: train, first: 0, last: 89}
+    validation: {kind: train, first: 90, last: 95}
+    test: {kind: test, first: 0, last: 29}
+  risk_in_clock: false
+  route_weight: hours
+  max_units_without_ground_path: 0          # each ward has a way in on foot (rules section 5, item 5)
+  max_landing_rows_without_ground_path: 0
+  generator:
+    hazard_file: data/raw/landslides/Full20170209.shp
+    seed_words: {train: 0, test: 1}
+    volume_a: 0.25703957827688634
+    volume_g: 1.36
+    curves_file: worlds/nepal_2015/damage_curves.csv   # the base world reads the curve "local" for each road
+    near_m: 100
+    near_factor: 1.0
+    crossed_none_factor: 1.0
+    limited_cost_factor: 3.0                # not used in the base world
+    serious_cost_factor: 4.0                # not used in the base world
+    destroyed_foot_factor: 8.0              # not used in the base world
+    extreme_volume_m3: 100000
+    extreme_blocks_trails: false
+    damage_on_section: true
+    extreme_blocks_roads: false
+    draw: landslide                         # one random number for each landslide (rules section 5, item 2)
+  closure:
+    enabled: false                          # the base world has no clearing and no closure of a trail or a bridge
+  observed:
+    impassable_file: data/raw/hdx_roads/impassable/Impassable_Roads_Nepal_April_28th_2015.shp
+    match_m: 40.0
+    min_share: 0.2
+
+access_rules: []                            # decision E2. No trail bridge closes in the base world
+
+places:
+  file: worlds/nepal_2015/places_main.csv
+  landing_source: {file: data/processed/landing_places.parquet, types: [helipad, heliport, aerodrome]}
+  use_rows_outside_main_world: false
+
+teams:
+  count: 11
+  start_sets:
+    - {label: "all at the team start", places: [team_start]}
+    - label: "one at each headquarters"
+      places: [gorkha_bazar, dhading_besi, bidur, dhunche, chautara, charikot, manthali, okhaldhunga, hetauda, sindhulimadhi, dhulikhel]
+  main_start: "all at the team start"
+  persons: 2
+
+clock:
+  budget_hours: 280                 # rules section 3. The campaign ends at hour 280
+  work_hours_per_day: 10
+  start_date: "2015-05-16"
+
+survey:
+  hours_per_house: 0.001935483870967742
+  hours_per_root_area: 0.00039598255710504647
+  min_hours: 1.0
+  max_hours: 12.0
+  heavy_grades: [4, 5]
+
+aircraft:
+  rows:                             # D7 final (DEVIATIONS.md E31f, step 4). 230 km/h, tank 2.87 h, reserve 0.33 h
+    - {name: helicopter_1, start_place: kathmandu_airport, speed_kmh: 230.0, start_hour: 0.0, tank_hours: 2.87, reserve_hours: 0.33, seats: 4, ground_hours: 0.5}
+    - {name: helicopter_2, start_place: kathmandu_airport, speed_kmh: 230.0, start_hour: 0.0, tank_hours: 2.87, reserve_hours: 0.33, seats: 4, ground_hours: 0.5}
+  helicopter_hours: 15.0            # D8 final (E31f, step 4). Median demand 44.1 h, inside the band 15 to 60. Training range 7.5 to 30
+  refuel_hours: 0.5
+
+standard_behaviours:
+  faster_flights_only: true
+  equal_hours_tolerance: 0.01
+  shared_flights: true              # S5-4
+  second_landing_row: true          # S5-8. Result C5 of step 4 (E31f). Another landing row passes in 47.5% of the requests
+  hold_at_booking: true             # J8. The budget test of a flight into a piece with no ground path pays the job and
+                                    # the hold. the base world has no such piece, so this rule never applies
+  deadline_slack_hours: 16.5        # Result C4 of step 4 (E31f). The largest wait at the pick-up place, 16.4 h, rounded up.
+                                    # A15 item e (step 12) reads it. No code of study 1 uses it
+
+score:
+  under_factor: 2.0
+  report_factors: [1.0, 1.5, 2.0, 3.0, 5.0]
+  community_share: 0.5
+  unknown_share: 0.1
+  unseen_mode: isolation_power
+  unseen_seen_share: 0.2
+  isolation_exponent: 0.75
+  isolation_floor_hours: 1.0
+  no_ground_path_access_hours: 50.0   # E30c C1 (step 5 S5-1). Also a ward with no access (E31 J6 not applied)
+
+report:
+  sets:
+    - {name: chumanubri, groups: [3605]}
+    - {name: dharche, groups: [3606]}
+  route_map_region: Sindhupalchok
+
+machine:
+  memory_limit_gb: null
+  batch_campaigns: 48
+
+check_trips:                        # step 3 plan, section 6.7. No pass limit (area A06)
+  - {name: "team start to Kathmandu airport", from: team_start, to: kathmandu_airport, reference: "4.1 km in a straight line, no known time"}
+  - {name: "Kathmandu airport to team start", from: kathmandu_airport, to: team_start, reference: "4.1 km in a straight line, no known time"}
+  - {name: "team start to Soti Khola", from: team_start, to: [84.8546582, 28.1353447], reference: "126 km in 6 to 8 hours [KK1], area file A06"}
+  - {name: "team start to the headquarters of Rasuwa (Dhunche)", from: team_start, to: dhunche, reference: "no known time"}
+  - {name: "team start to the headquarters of Gorkha", from: team_start, to: gorkha_bazar, reference: "no known time"}
+  - {name: "team start to the headquarters of Dolakha (Charikot)", from: team_start, to: charikot, reference: "no known time"}

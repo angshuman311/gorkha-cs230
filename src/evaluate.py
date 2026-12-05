@@ -197,7 +197,7 @@ def milestone_7() -> None:
         f"- Budget {BUDGET:.0f} team-hours. The survey time of a ward comes from its buildings and its area. The travel "
         "cost is the travel time times the risk factor of the route. Real labels "
         "(a campaign sees a label only when its team visits the ward).",
-        f"- Prior variogram (exponential, fitted with pykrige to the residuals y - f of the 500 synthetic validation maps, "
+        f"- Prior variogram (exponential, fitted with pykrige to the residuals y - f of the 500 shaking_damage validation maps, "
         f"ward pairs of the same district, 6 lag bins): partial sill {psill:.4f}, range {rng_:.1f} km, nugget {nugget:.4f}.",
         "- With one surveyed ward, pykrige cannot make its lag bins. The code then solves the same ordinary kriging "
         "equations directly.",
@@ -258,7 +258,7 @@ def gorkha_campaigns(area: StudyArea, y_maps: list, keep_detail: bool) -> list:
 
 
 def milestone_8() -> None:
-    """Acceptance check of the TNP: synthetic validation NLL, and calibration on real labels at 0 and 50 hours."""
+    """Acceptance check of the TNP: shaking_damage validation NLL, and calibration on real labels at 0 and 50 hours."""
     import torch
     import tnp
     area = get_area()
@@ -301,7 +301,7 @@ def milestone_8() -> None:
         "",
         f"- Model: TNP-D, {sum(p.numel() for p in model.parameters()):,} parameters, ward vector x with {ck['x_dim']} "
         f"dimensions, {CFG['tnp']['layers']} layers, d = {CFG['tnp']['d_model']}.",
-        f"- Training: {CFG['tnp']['steps']:,} steps, {CFG['tnp']['batch_tasks']} tasks for each step, only synthetic training maps.",
+        f"- Training: {CFG['tnp']['steps']:,} steps, {CFG['tnp']['batch_tasks']} tasks for each step, only shaking_damage training maps.",
         f"- **Synthetic validation NLL: {ck['val_nll']:.4f}** (best checkpoint, step {ck['step']:,}; building-weighted "
         f"Gaussian NLL on the unsurveyed wards; {len(log)} evaluations, one each 500 steps on 5,500 fixed tasks).",
         f"- Validation NLL at the first evaluation: {log['val_nll'].iloc[0]:.4f}. At the last evaluation: {log['val_nll'].iloc[-1]:.4f}.",
@@ -362,22 +362,22 @@ def milestone_9() -> None:
     test_table = pd.DataFrame(tests).T
     cal_table = calibration_table(results, area, y_real)
 
-    # The same five campaigns on synthetic validation maps.
-    val_maps = np.load(PROCESSED / "synthetic_val.npy")[:EV["sim_to_real_maps"]].astype("float64")
+    # The same five campaigns on shaking_damage validation maps.
+    val_maps = np.load(PROCESSED / "shaking_damage_val.npy")[:EV["sim_to_real_maps"]].astype("float64")
     y_maps = [(m, val_maps[m]) for m in range(len(val_maps))]
     t0 = time.time()
-    synthetic = gorkha_campaigns(area, y_maps, keep_detail=False) + kriging_campaigns(area, y_maps, keep_detail=False)
+    shaking_damage = gorkha_campaigns(area, y_maps, keep_detail=False) + kriging_campaigns(area, y_maps, keep_detail=False)
     with open(RESULTS / "runs_synthetic.pkl", "wb") as f:
-        pickle.dump(synthetic, f)
+        pickle.dump(shaking_damage, f)
     sim_minutes = (time.time() - t0) / 60
     sim = {}
     for name in CAMPAIGNS:
-        real, syn = reward_matrix(results, name), reward_matrix(synthetic, name)
+        real, syn = reward_matrix(results, name), reward_matrix(shaking_damage, name)
         sim[name] = {"reward on real labels (all runs)": round(float(real.mean()), 4),
-                     f"reward on synthetic maps ({len(y_maps)} maps x the same runs)": round(float(syn.mean()), 4),
-                     "difference (real - synthetic)": round(float(real.mean() - syn.mean()), 4),
+                     f"reward on shaking_damage maps ({len(y_maps)} maps x the same runs)": round(float(syn.mean()), 4),
+                     "difference (real - shaking_damage)": round(float(real.mean() - syn.mean()), 4),
                      "E at 100 h, real": round(float(np.mean([r["history"][-1][1] for r in results if r["campaign"] == name])), 4),
-                     "E at 100 h, synthetic": round(float(np.mean([r["history"][-1][1] for r in synthetic if r["campaign"] == name])), 4)}
+                     "E at 100 h, shaking_damage": round(float(np.mean([r["history"][-1][1] for r in shaking_damage if r["campaign"] == name])), 4)}
     sim_table = pd.DataFrame(sim).T
 
     # Training return curve of the router.
@@ -388,7 +388,7 @@ def milestone_9() -> None:
     ax.plot(log["epoch"], log["baseline_val_return"], color="#1f77b4", linestyle="--", label="baseline policy, validation return")
     ax.set_xlabel("epoch (50 batches of 64 episodes)")
     ax.set_ylabel("return (campaign reward)")
-    ax.set_title("Router training on synthetic maps")
+    ax.set_title("Router training on shaking_damage maps")
     ax.grid(alpha=0.3)
     ax.legend()
     FIGURES.mkdir(parents=True, exist_ok=True)
@@ -407,11 +407,11 @@ def milestone_9() -> None:
     lines = [
         "# Milestone 9: learned router and the GORKHA campaign",
         "",
-        "## Router training (synthetic maps only)",
+        "## Router training (shaking_damage maps only)",
         "",
         f"- {len(log)} epochs of {CFG['router']['batches_per_epoch']} batches with {CFG['router']['batch_episodes']} episodes. "
         f"REINFORCE with a greedy rollout baseline. The baseline policy changed {int(log['baseline_replaced'].sum())} times.",
-        f"- Validation return (greedy, {CFG['router']['baseline_episodes']} episodes on synthetic validation maps): "
+        f"- Validation return (greedy, {CFG['router']['baseline_episodes']} episodes on shaking_damage validation maps): "
         f"{log['val_return'].iloc[0]:.4f} after epoch 1, best {best['val_return']:.4f} at epoch {int(best['epoch'])} (this checkpoint is in use).",
         "- Figure: `figures/m09_router_training.png`. Log: `results/m09_router_training.csv`.",
         "",
@@ -446,9 +446,9 @@ def milestone_9() -> None:
         "",
         md_table(cal_table),
         "",
-        "## Comparison of real labels and synthetic maps",
+        "## Comparison of real labels and shaking_damage maps",
         "",
-        f"The same five campaigns on the first {len(y_maps)} synthetic validation maps, with the same runs "
+        f"The same five campaigns on the first {len(y_maps)} shaking_damage validation maps, with the same runs "
         f"(run time {sim_minutes:.0f} min).",
         "",
         md_table(sim_table),

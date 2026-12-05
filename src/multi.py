@@ -43,8 +43,8 @@ FACTORS = [float(f) for f in M["report_factors"]]
 F0 = float(M["under_factor"])
 H = CFG["helicopter"]
 DEVICE = "cuda" if torch.cuda.is_available() else "cpu"
-CHECKPOINT = PROCESSED / "multi_policy_v2.pt"
-STATE = PROCESSED / "multi_policy_state_v2.pt"
+CHECKPOINT = PROCESSED / "multi_policy.pt"
+STATE = PROCESSED / "multi_policy_state.pt"
 _AREA = None
 RECORD = None          # a list here records (hour, mean, std, wards without a survey) of each map of a single campaign
 

@@ -14,7 +14,7 @@ from pathlib import Path
 import yaml
 
 ROOT = Path(__file__).resolve().parents[1]
-DEFAULT_WORLD = "worlds/nepal_2015_reference.yaml"
+DEFAULT_WORLD = "worlds/nepal_2015_base.yaml"
 WORLD_FORMATS = ("gorkha-world/1", "gorkha-world/2")
 METHOD_FORMAT = "gorkha-method/1"
 ROLES = ("team_start", "aircraft_base", "landing", "fuel", "reference")
@@ -873,7 +873,7 @@ METHOD_KEYS = {
                         "input_scales", "training", "validation", "rules"],
     "fixed_plan": ["format", "name", "kind", "learned_parts", "plans", "map_model", "standard_behaviours"],
 }
-# of the planner (open point O3 of the step 7 plan). planner_v5.yaml has no such key.
+# of the planner (open point O3 of the step 7 plan). planner_inputs.yaml has no such key.
 METHOD_OPTIONAL_KEYS = {"learned_planner": ["standard_behaviours"], "fixed_plan": []}
 FROM_WORLD_SOURCE = {"charge_units": "groups"}
 # The keys of the block map_model of a fixed plan method (the G-DIF map, src/gdif.py and src/kriging.py).
@@ -1069,7 +1069,7 @@ def set_old_value(key: str, value) -> bool:
         return True
     if key == "tnp_checkpoint":
         processed = _base_config(active()).get("paths", {}).get("processed", "data/processed")
-        set_method_value("planner_v5", "map_model.checkpoint", f"{processed}/{value}")
+        set_method_value("planner_inputs", "map_model.checkpoint", f"{processed}/{value}")
         return True
     return False
 
@@ -1189,9 +1189,9 @@ def config() -> dict:
     if _LEGACY is None:
         spec = active()
         base = _base_config(spec)
-        view = legacy_view(spec, method("planner_v5"), method("fixed_plans"), base)
+        view = legacy_view(spec, method("planner_inputs"), method("fixed_plans"), base)
         overrides = list(_SET) + list(parse_set(os.environ.get("GORKHA_WORLD_SET", ""), "GORKHA_WORLD_SET"))
-        diff = [k for k, v in legacy_items(spec, method("planner_v5"), method("fixed_plans"), base).items()
+        diff = [k for k, v in legacy_items(spec, method("planner_inputs"), method("fixed_plans"), base).items()
                 if _has(base, k) and _get(base, k) != v]
         if overrides:
             _note(f"the overrides of this process change the world: {overrides}")
@@ -1216,4 +1216,4 @@ def _get(cfg: dict, dotted: str):
 def legacy_keys() -> list:
     """The dotted keys of the old config.yaml that the legacy view takes from the new files."""
     spec = active()
-    return list(legacy_items(spec, method("planner_v5"), method("fixed_plans"), _base_config(spec)))
+    return list(legacy_items(spec, method("planner_inputs"), method("fixed_plans"), _base_config(spec)))

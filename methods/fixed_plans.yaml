@@ -17,7 +17,7 @@ map_model:
   inputs_inside: [forecast_f, dpm, mmi, elevation]      # gdif.py lines 42 to 47
   inputs_outside: [forecast_f, mmi, elevation]
   prior_file: data/processed/kriging_prior.npy
-  prior_maps_file: data/processed/synthetic_val.npy     # kriging.py line 37: read only when prior_file does not exist
+  prior_maps_file: data/processed/shaking_damage_val.npy     # kriging.py line 37: read only when prior_file does not exist
 # A trip uses a flight only if it saves this many budget hours or more. One value for each plan (appendix A of the plan
 # of step 1, key path standard_behaviours.min_saving_hours of correction S1-3). The old flight rule of the reference world
 # reads the world key standard_behaviours.min_saving_hours, not this block.

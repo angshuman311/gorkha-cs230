@@ -2,7 +2,7 @@
 # Format 2 keys from appendix A of results/world_build/plan_step1_world_file.md and its corrections (S1-1).
 # Values: DEVIATIONS.md E30 (D1 to D15), E30a, E30c, E31 (the road closure model, rules 1 to 10, J1 to J10) and E31c
 # (G1: the road map repair; G2: E30a stays; G3: the damage factors 3, 4 and 8 and crossed_none_factor 1.0).
-# Start: results/world_build/prep/step3/new_world_draft.yaml. The reference world worlds/nepal_2015_reference.yaml
+# Start: results/world_build/prep/step3/new_world_draft.yaml. The reference world worlds/nepal_2015_base.yaml
 # does not change. A relative path is relative to the project root. The loaders: src/world.py and src/cost_tables.py.
 format: gorkha-world/2
 name: nepal_2015
@@ -24,8 +24,8 @@ area:
   build_config: config.yaml
 
 maps:
-  train: data/processed/synthetic2_train.npy
-  validation: data/processed/synthetic2_val.npy
+  train: data/processed/maps_train.npy
+  validation: data/processed/maps_val.npy
   truth: data/processed/labels_test.parquet   # no code of step 3 opens this file
 
 network:
@@ -55,7 +55,7 @@ walk:
   long_link_rule: keep_if_needed    # E30a: keep a straight link above 1 km only if a ward needs it
 
 road_damage:
-  folder: data/processed/cost_tables_v2
+  folder: data/processed/cost_tables_base
   file_pattern: "{kind}_{number:03d}.npy"
   states: {train: 96, test: 30, obs: 1}
   split:

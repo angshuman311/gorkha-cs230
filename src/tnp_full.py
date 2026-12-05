@@ -23,11 +23,11 @@ M = CFG["multi_team"]
 VERSIONS = {
     "v1": {"checkpoint": "tnp_full.pt", "log": "multi_tnp_training.csv", "small_share": 0.0, "small_max": 0,
            "max_steps": M["tnp_max_steps"]},
-    "v2": {"checkpoint": "tnp_full_v2.pt", "log": "multi_tnp_v2_training.csv",
+    "v2": {"checkpoint": "tnp_exact.pt", "log": "multi_tnp_v2_training.csv",
            "small_share": M.get("tnp_small_context_share", 0.35), "small_max": M.get("tnp_small_context_max", 12),
            "max_steps": M.get("tnp_v2_max_steps", M["tnp_max_steps"])},
 }
-CHECKPOINT = ROOT / world.method("planner_v5").get("map_model.checkpoint")     # the map model of the method file
+CHECKPOINT = ROOT / world.method("planner_inputs").get("map_model.checkpoint")     # the map model of the method file
 
 
 def batch(area, maps: np.ndarray, map_idx, masks: np.ndarray) -> dict:
@@ -76,9 +76,9 @@ def validate(model, area, maps, masks) -> float:
 def validation_sets(area, val_maps, version: str) -> dict:
     """The fixed validation masks of a version. Version 1 has one set. Version 2 adds a small-context set."""
     v = VERSIONS[version]
-    sets = {"val_nll": random_masks(np.random.default_rng(CFG["synthetic"]["seed_val"]), len(val_maps), len(area.n))}
+    sets = {"val_nll": random_masks(np.random.default_rng(CFG["shaking_damage"]["seed_val"]), len(val_maps), len(area.n))}
     if v["small_share"] > 0.0:
-        sets["val_nll_small"] = small_masks(np.random.default_rng(CFG["synthetic"]["seed_val"] + 1), len(val_maps),
+        sets["val_nll_small"] = small_masks(np.random.default_rng(CFG["shaking_damage"]["seed_val"] + 1), len(val_maps),
                                             len(area.n), v["small_max"])
     return sets
 
@@ -90,8 +90,8 @@ def train(version: str = "v1") -> None:
     torch.manual_seed(CFG["seed"])
     rng = np.random.default_rng(CFG["seed"])
     area = StudyArea()
-    maps = np.load(PROCESSED / "synthetic2_train.npy")
-    val_maps = np.load(PROCESSED / "synthetic2_val.npy")
+    maps = np.load(PROCESSED / "maps_train.npy")
+    val_maps = np.load(PROCESSED / "maps_val.npy")
     val_sets = validation_sets(area, val_maps, version)
     model = TNP(area.x.shape[1]).to(DEVICE)
     opt = torch.optim.Adam(model.parameters(), lr=CFG["tnp"]["learning_rate"])
